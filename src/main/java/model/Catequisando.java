@@ -24,12 +24,8 @@ public class Catequisando extends Usuario{
                 validarCampo(senha, "a senha")
         );
 
-        if (turma == null) {
-            throw new IllegalArgumentException(
-                    "A turma deve ser informada."
-            );
-        }
-
+        // Turma vazia (null) significa "aguardando turma": a família foi registrada,
+        // mas a turma ainda não foi definida.
         this.turma = turma;
         this.vinculos = new ArrayList<>();
     }
@@ -57,6 +53,12 @@ public class Catequisando extends Usuario{
     public Turma getTurma() {
         return turma;
     }
+
+    // Registrado, mas ainda sem turma definida.
+    public boolean isAguardandoTurma() {
+        return turma == null;
+    }
+
     public void setTurma(Turma turma) {
         if (turma == null) {
             throw new IllegalArgumentException(
@@ -147,7 +149,7 @@ public class Catequisando extends Usuario{
         return contem(vinculos, idResponsavel);
     }
 
-    /** Parentesco com o responsável informado, ou null se não for responsável dele. */
+    // Parentesco com o responsável informado, ou null se não for responsável dele
     public String getParentescoDe(String idResponsavel) {
         for (VinculoResponsavel vinculo : vinculos) {
             if (vinculo.getResponsavel().getId().equals(idResponsavel)) {
@@ -170,7 +172,7 @@ public class Catequisando extends Usuario{
                 ", nome='" + getNome() + '\'' +
                 ", telefone='" + getTelefone() + '\'' +
                 ", idade=" + getIdade() +
-                ", turma=" + turma +
+                ", turma=" + (turma == null ? "aguardando turma" : turma) +
                 ", quantidadeResponsaveis=" + vinculos.size() +
                 '}';
     }

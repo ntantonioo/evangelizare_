@@ -1,4 +1,3 @@
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
@@ -40,11 +39,33 @@ class CatequisandoTest {
     }
 
     @Test
-    @DisplayName("exige idade positiva e turma informada")
-    void exigeIdadeETurma() {
+    @DisplayName("exige idade positiva")
+    void exigeIdade() {
         assertThrows(IllegalArgumentException.class, () -> new Catequisando("CQS001", "Ana", "83900000009", 0, "senha123", turma));
         assertThrows(IllegalArgumentException.class, () -> new Catequisando("CQS001", "Ana", "83900000009", -3, "senha123", turma));
-        assertThrows(IllegalArgumentException.class, () -> new Catequisando("CQS001", "Ana", "83900000009", 9, "senha123", null));
+    }
+
+    @Test
+    @DisplayName("sem turma, o catequisando fica aguardando turma")
+    void semTurmaAguardaTurma() {
+        Catequisando c = new Catequisando("CQS001", "Ana", "83900000009", 9, "senha123", null);
+
+        assertNull(c.getTurma());
+        assertTrue(c.isAguardandoTurma());
+        assertTrue(c.toString().contains("aguardando turma"));
+    }
+
+    @Test
+    @DisplayName("definir a turma tira o catequisando da espera; voltar a ficar sem turma não é permitido")
+    void definirTurma() {
+        Catequisando c = new Catequisando("CQS001", "Ana", "83900000009", 9, "senha123", null);
+
+        c.setTurma(turma);
+
+        assertSame(turma, c.getTurma());
+        assertFalse(c.isAguardandoTurma());
+        assertThrows(IllegalArgumentException.class, () -> c.setTurma(null));
+        assertSame(turma, c.getTurma());
     }
 
     @Test
