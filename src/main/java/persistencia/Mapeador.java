@@ -99,7 +99,10 @@ final class Mapeador {
             anoDeIngresso = catequista.getAnoDeIngresso();
         } else if (usuario instanceof Catequisando catequisando) {
             tipo = "CATEQUISANDO";
-            idTurma = catequisando.getTurma().getIdTurma();
+            // aguardando turma: a coluna id_turma fica vazia
+            idTurma = catequisando.isAguardandoTurma()
+                    ? null
+                    : catequisando.getTurma().getIdTurma();
         } else if (usuario instanceof Responsavel) {
             tipo = "RESPONSAVEL";
         } else {
@@ -203,10 +206,15 @@ final class Mapeador {
                 continue;
             }
 
-            Turma turma = turmas.get(texto(l, 8));
+            // id_turma vazio = aguardando turma; com valor, a turma precisa existir
+            Turma turma = null;
 
-            if (turma == null) {
-                throw new IllegalArgumentException("turma inexistente: " + texto(l, 8));
+            if (l.get(8) != null) {
+                turma = turmas.get(texto(l, 8));
+
+                if (turma == null) {
+                    throw new IllegalArgumentException("turma inexistente: " + texto(l, 8));
+                }
             }
 
             Catequisando catequisando = new Catequisando(
