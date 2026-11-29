@@ -65,11 +65,18 @@ public class TelaCatequisando {
         System.out.println("Nome: " + c.getNome());
         System.out.println("Telefone: " + c.getTelefone());
         System.out.println("Idade: " + c.getIdade());
-        System.out.println(
-                "Acesso: " + (temAcessoProprio(c.getTurma())
-                        ? "usuário " + c.getLogin()
-                        : "sem acesso próprio (acompanhado pelos responsáveis)")
-        );
+
+        if (c.isAguardandoTurma()) {
+            System.out.println("Turma: aguardando definição");
+            System.out.println("Acesso: ainda sem acesso (depende da turma)");
+        } else {
+            System.out.println(
+                    "Acesso: " + (temAcessoProprio(c.getTurma())
+                            ? "usuário " + c.getLogin()
+                            : "sem acesso próprio (acompanhado pelos responsáveis)")
+            );
+        }
+
         System.out.println("\nResponsáveis:");
 
         if (c.getVinculos().isEmpty()) {
@@ -117,13 +124,37 @@ public class TelaCatequisando {
     // CADASTRO DE CATEQUISANDO
 
     public void cadastrar(Usuario operador) {
-        System.out.println("\n========== CADASTRO DE CATEQUISANDO ==========");
+        cadastrarCom(operador, false);
+    }
+
+    // Registra a família antes de a turma ser definida (mutirão de cadastro).
+    public void cadastrarSemTurma(Usuario operador) {
+        if (!operador.ehAdministrador()) {
+            System.out.println(
+                    "Somente o administrador pode registrar um catequisando sem turma.");
+            return;
+        }
+
+        cadastrarCom(operador, true);
+    }
+
+    private void cadastrarCom(Usuario operador, boolean semTurma) {
+        System.out.println(semTurma
+                ? "\n========== REGISTRAR CATEQUISANDO (AGUARDANDO TURMA) =========="
+                : "\n========== CADASTRO DE CATEQUISANDO ==========");
 
         try {
-            Turma turma = escolherTurmaDoOperador(operador);
+            Turma turma = null;
 
-            if (turma == null) {
-                return;
+            if (semTurma) {
+                System.out.println(
+                        "A turma será definida depois, em \"Definir turma de quem aguarda\".");
+            } else {
+                turma = escolherTurmaDoOperador(operador);
+
+                if (turma == null) {
+                    return;
+                }
             }
 
             System.out.println("Nome do catequisando: ");
@@ -148,9 +179,11 @@ public class TelaCatequisando {
             );
             novo.setLogin(login);
 
-            TipoTurma tipo = turma.getTipoTurma();
-            boolean exigeResponsavel =
-                    tipo == TipoTurma.CATEQUESE || tipo == TipoTurma.CRISMA_JOVEM;
+            // Sem turma não há regra de turma a cumprir ainda: o responsável é opcional
+            // agora e passa a ser exigido (Infantil e Jovem) quando a turma for definida.
+            boolean exigeResponsavel = turma != null
+                    && (turma.getTipoTurma() == TipoTurma.CATEQUESE
+                    || turma.getTipoTurma() == TipoTurma.CRISMA_JOVEM);
 
             Map<String, String> codigosDosNovos = new LinkedHashMap<>();
             List<VinculoResponsavel> vinculos =
@@ -164,7 +197,12 @@ public class TelaCatequisando {
 
             System.out.println("\nCatequisando cadastrado com sucesso!");
 
-            if (temAcessoProprio(turma)) {
+            if (semTurma) {
+                System.out.println(
+                        "Registrado como AGUARDANDO TURMA. O acesso próprio, se a turma permitir, "
+                                + "é gerado quando a turma for definida."
+                );
+            } else if (temAcessoProprio(turma)) {
                 Credenciais.exibir(novo.getNome(), login, codigo);
             } else {
                 System.out.println(
@@ -212,7 +250,10 @@ public class TelaCatequisando {
                     "A lista atual será substituída pela nova lista informada."
             );
 
-            TipoTurma tipo = selecionado.getTurma().getTipoTurma();
+            // Quem aguarda turma ainda não tem regra de turma a cumprir.
+            TipoTurma tipo = selecionado.isAguardandoTurma()
+                    ? null
+                    : selecionado.getTurma().getTipoTurma();
 
             boolean exigeResponsavel =
                     tipo == TipoTurma.CATEQUESE || tipo == TipoTurma.CRISMA_JOVEM;
@@ -282,15 +323,15 @@ public class TelaCatequisando {
         }
     }
 
-    // TRANSFERIR CATEQUISANDO
+    // TRANSFERIR CATEQUISANDO / DEFINIR TURMA
 
-    public void transferir() {
+    public void transferir(Usuario operador) {
         System.out.println("\n========== TRANSFERIR CATEQUISANDO ==========");
 
         Catequisando catequisando = seletor.buscarEEscolher(
                 "catequisando",
                 Seletor.buscaCatequisandos(sistema),
-                c -> c.getNome() + " | " + c.getTelefone() + " | turma " + c.getTurma().getIdTurma()
+                TelaCatequisando::descricao
         );
 
         if (catequisando == null) {
@@ -298,35 +339,108 @@ public class TelaCatequisando {
             return;
         }
 
-        Turma novaTurma = seletor.escolherTurma(sistema, "Turma de destino");
+        mudarTurma(operador, catequisando, "Transferência");
+    }
 
-        if (novaTurma == null) {
-            System.out.println("Transferência cancelada.");
+    // Quem foi registrado sem turma recebe a turma aqui.
+    public void definirTurma(Usuario operador) {
+        System.out.println("\n========== DEFINIR TURMA DE QUEM AGUARDA ==========");
+
+        if (sistema.pesquisarCatequisandosAguardandoTurma().isEmpty()) {
+            System.out.println("Nenhum catequisando aguardando turma.");
             return;
         }
 
+        Catequisando catequisando = seletor.buscarEEscolher(
+                "catequisando",
+                Seletor.buscaCatequisandosAguardando(sistema),
+                TelaCatequisando::descricao
+        );
+
+        if (catequisando == null) {
+            System.out.println("Definição cancelada.");
+            return;
+        }
+
+        mudarTurma(operador, catequisando, "Definição");
+    }
+
+    public void consultarAguardandoTurma() {
+        System.out.println("\n========== CATEQUISANDOS AGUARDANDO TURMA ==========");
+
+        List<Catequisando> aguardando = sistema.pesquisarCatequisandosAguardandoTurma();
+
+        if (aguardando.isEmpty()) {
+            System.out.println("Nenhum catequisando aguardando turma.");
+            return;
+        }
+
+        System.out.println("Total: " + aguardando.size());
+
+        for (Catequisando c : aguardando) {
+            exibir(c);
+        }
+    }
+
+    private void mudarTurma(Usuario operador, Catequisando catequisando, String titulo) {
+        Turma novaTurma = seletor.escolherTurma(sistema, "Turma de destino");
+
+        if (novaTurma == null) {
+            System.out.println(titulo + " cancelada.");
+            return;
+        }
+
+        boolean aguardava = catequisando.isAguardandoTurma();
         boolean ganhaAcesso = !temAcessoProprio(catequisando.getTurma())
                 && temAcessoProprio(novaTurma);
 
         try {
             sistema.transferirCatequisando(catequisando.getId(), novaTurma.getIdTurma());
 
-            System.out.println("Catequisando transferido com sucesso!");
+            System.out.println(aguardava
+                    ? "Turma definida com sucesso!"
+                    : "Catequisando transferido com sucesso!");
 
             if (ganhaAcesso) {
+                liberarAcesso(operador, catequisando);
+            } else if (aguardava) {
                 System.out.println(
-                        catequisando.getNome() + " agora pode ter acesso próprio. Para gerar o código "
-                                + "de primeiro acesso, use \"Redefinir senha de usuário\"."
-                );
+                        "Esta criança não tem acesso próprio: quem acompanha é o responsável.");
             }
 
         } catch (CatequisandoNaoEncontradoException
                  | TurmaNaoEncontradaException
                  | IllegalArgumentException e) {
 
-            System.out.println("Não foi possível realizar a transferência: "
-                    + e.getMessage());
+            System.out.println("Não foi possível concluir: " + e.getMessage());
+
+            if (aguardava && catequisando.getVinculos().isEmpty()) {
+                System.out.println(
+                        "Se faltar responsável, inclua um em \"Editar catequisando\" e tente de novo.");
+            }
         }
+    }
+
+    // Quem passa a ter acesso próprio recebe agora o código de primeiro acesso.
+    private void liberarAcesso(Usuario operador, Catequisando catequisando) {
+        try {
+            String codigo = GeradorDeCredenciais.novoCodigo();
+
+            sistema.redefinirSenha(catequisando.getId(), codigo, operador);
+
+            Credenciais.exibir(catequisando.getNome(), catequisando.getLogin(), codigo);
+
+        } catch (IllegalArgumentException e) {
+            System.out.println(
+                    catequisando.getNome() + " agora pode ter acesso próprio, mas o código não pôde "
+                            + "ser gerado agora (" + e.getMessage() + "). Use \"Redefinir senha de usuário\"."
+            );
+        }
+    }
+
+    private static String descricao(Catequisando c) {
+        return c.getNome() + " | " + c.getTelefone() + " | "
+                + (c.isAguardandoTurma() ? "aguardando turma" : "turma " + c.getTurma().getIdTurma());
     }
 
     // ESCOLHAS
@@ -356,7 +470,7 @@ public class TelaCatequisando {
             return seletor.buscarEEscolher(
                     "catequisando",
                     Seletor.buscaCatequisandos(sistema),
-                    c -> c.getNome() + " | " + c.getTelefone() + " | turma " + c.getTurma().getIdTurma()
+                    TelaCatequisando::descricao
             );
         }
 

@@ -138,6 +138,12 @@ class Seletor {
                 Catequisando::getNome, Catequisando::getTelefone);
     }
 
+    static Function<String, List<Catequisando>> buscaCatequisandosAguardando(SistemaEvangelizare sistema) {
+        return porNomeOuTelefone(
+                sistema::pesquisarCatequisandosAguardandoTurma,
+                Catequisando::getNome, Catequisando::getTelefone);
+    }
+
     static Function<String, List<Responsavel>> buscaResponsaveis(SistemaEvangelizare sistema) {
         return porNomeOuTelefone(
                 () -> sistema.pesquisarResponsavelPorNome(""),

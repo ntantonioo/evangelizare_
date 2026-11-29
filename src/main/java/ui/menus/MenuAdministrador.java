@@ -102,6 +102,9 @@ public class MenuAdministrador {
             System.out.println("3 - Editar catequisando");
             System.out.println("4 - Remover catequisando");
             System.out.println("5 - Transferir catequisando de turma");
+            System.out.println("6 - Registrar catequisando aguardando turma");
+            System.out.println("7 - Consultar catequisandos aguardando turma");
+            System.out.println("8 - Definir turma de quem aguarda");
             System.out.println("0 - Voltar");
             System.out.print("Escolha uma opção: ");
 
@@ -125,7 +128,19 @@ public class MenuAdministrador {
                     break;
 
                 case 5:
-                    telaCatequisando.transferir();
+                    telaCatequisando.transferir(administrador);
+                    break;
+
+                case 6:
+                    telaCatequisando.cadastrarSemTurma(administrador);
+                    break;
+
+                case 7:
+                    telaCatequisando.consultarAguardandoTurma();
+                    break;
+
+                case 8:
+                    telaCatequisando.definirTurma(administrador);
                     break;
 
                 case 0:

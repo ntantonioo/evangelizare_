@@ -313,6 +313,8 @@ public class TelaTurma {
                     exibirResumo(sistema.resumirTurma(turma.getIdTurma(), administrador));
                 }
 
+                exibirAguardandoTurma();
+
             } else if (opcao != 0) {
                 System.out.println("Opção inválida.");
             }
@@ -363,22 +365,51 @@ public class TelaTurma {
                             : "sem acesso próprio (acompanhado pelos responsáveis)")
             );
 
-            if (catequisando.getVinculos().isEmpty()) {
-                System.out.println("   Responsáveis: nenhum cadastrado");
-                continue;
-            }
+            exibirResponsaveis(catequisando);
+        }
+    }
 
-            System.out.println("   Responsáveis:");
+    // Quem foi registrado, mas ainda não tem turma, aparece à parte, no fim da visão geral.
+    private void exibirAguardandoTurma() {
+        List<Catequisando> aguardando = sistema.pesquisarCatequisandosAguardandoTurma();
 
-            for (VinculoResponsavel vinculo : catequisando.getVinculos()) {
-                Responsavel responsavel = vinculo.getResponsavel();
+        if (aguardando.isEmpty()) {
+            return;
+        }
 
-                System.out.println(
-                        "     - " + responsavel.getNome() + " (" + vinculo.getParentesco() + ")"
-                                + " | " + responsavel.getTelefone()
-                                + " | usuário " + responsavel.getLogin()
-                );
-            }
+        System.out.println("\n==================================================");
+        System.out.println("AGUARDANDO TURMA (" + aguardando.size() + ")");
+        System.out.println("==================================================");
+
+        int numero = 1;
+
+        for (Catequisando catequisando : aguardando) {
+            System.out.println("--------------------------------------------------");
+            System.out.println(
+                    numero++ + ". " + catequisando.getNome() + " | " + catequisando.getIdade()
+                            + " anos | " + catequisando.getTelefone()
+            );
+
+            exibirResponsaveis(catequisando);
+        }
+    }
+
+    private void exibirResponsaveis(Catequisando catequisando) {
+        if (catequisando.getVinculos().isEmpty()) {
+            System.out.println("   Responsáveis: nenhum cadastrado");
+            return;
+        }
+
+        System.out.println("   Responsáveis:");
+
+        for (VinculoResponsavel vinculo : catequisando.getVinculos()) {
+            Responsavel responsavel = vinculo.getResponsavel();
+
+            System.out.println(
+                    "     - " + responsavel.getNome() + " (" + vinculo.getParentesco() + ")"
+                            + " | " + responsavel.getTelefone()
+                            + " | usuário " + responsavel.getLogin()
+            );
         }
     }
 }

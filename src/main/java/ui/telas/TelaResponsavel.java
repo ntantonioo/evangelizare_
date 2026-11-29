@@ -33,6 +33,12 @@ public class TelaResponsavel {
             System.out.println("------------------------------");
             System.out.println("Nome: " + filho.getNome());
             System.out.println("Parentesco: " + filho.getParentescoDe(responsavel.getId()));
+
+            if (turma == null) {
+                System.out.println("Turma: ainda não definida (aguardando a paróquia)");
+                continue;
+            }
+
             System.out.println(
                     "Turma: " + turma.getIdTurma() + " | " + turma.getTipoTurma()
             );
