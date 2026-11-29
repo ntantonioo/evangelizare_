@@ -284,29 +284,28 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
 
         validarNovoUsuario(catequisando);
 
-        if (catequisando.getTurma() == null) {
-            throw new IllegalArgumentException(
-                    "O catequisando precisa estar associado a uma turma."
-            );
+        // Sem turma, o catequisando fica "aguardando turma": as regras que dependem
+        // do tipo da turma (responsável obrigatório, acesso próprio) são conferidas
+        // quando a turma for definida.
+        Turma turma = null;
+
+        if (catequisando.getTurma() != null) {
+            String idTurma = catequisando.getTurma().getIdTurma();
+
+            turma = turmas.get(idTurma);
+
+            if (turma == null) {
+                throw new TurmaNaoEncontradaException(
+                        "Turma não encontrada: " + idTurma
+                );
+            }
+
+            if (turma.getCatequistas().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Não é possível cadastrar um catequisando em uma turma sem catequistas."
+                );
+            }
         }
-
-        String idTurma = catequisando.getTurma().getIdTurma();
-
-        Turma turma = turmas.get(idTurma);
-
-        if (turma == null) {
-            throw new TurmaNaoEncontradaException(
-                    "Turma não encontrada: " + idTurma
-            );
-        }
-
-        if (turma.getCatequistas().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Não é possível cadastrar um catequisando em uma turma sem catequistas."
-            );
-        }
-
-        TipoTurma tipo = turma.getTipoTurma();
 
         if (catequisando.getResponsaveis() == null) {
             throw new IllegalArgumentException(
@@ -314,9 +313,9 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
             );
         }
 
-        boolean exigeResponsavel =
-                tipo == TipoTurma.CATEQUESE
-                        || tipo == TipoTurma.CRISMA_JOVEM;
+        boolean exigeResponsavel = turma != null
+                && (turma.getTipoTurma() == TipoTurma.CATEQUESE
+                || turma.getTipoTurma() == TipoTurma.CRISMA_JOVEM);
 
         if (exigeResponsavel
                 && catequisando.getResponsaveis().isEmpty()) {
@@ -330,7 +329,11 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         List<Responsavel> novosResponsaveis =
                 validarResponsaveis(catequisando.getVinculos(), catequisando);
 
-        catequisando.setTurma(turma);
+        if (turma != null) {
+            // usa a turma registrada no sistema, não a cópia que veio no objeto
+            catequisando.setTurma(turma);
+        }
+
         protegerSenha(catequisando);
         registrarResponsaveis(novosResponsaveis);
 
@@ -370,24 +373,23 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
             );
         }
 
-        if (catequisando.getTurma() == null) {
-            throw new IllegalArgumentException(
-                    "O catequisando precisa estar vinculado a uma turma."
-            );
+        // Aguardando turma: ainda não há regras de turma a conferir.
+        boolean exigeResponsavel = false;
+
+        if (catequisando.getTurma() != null) {
+            if (turmas.get(catequisando.getTurma().getIdTurma()) == null) {
+                throw new TurmaNaoEncontradaException(
+                        "A turma vinculada ao catequisando não está cadastrada no sistema."
+                );
+            }
+
+            // verifica as regras da turma
+            TipoTurma tipo = catequisando.getTurma().getTipoTurma();
+
+            exigeResponsavel =
+                    tipo == TipoTurma.CATEQUESE
+                            || tipo == TipoTurma.CRISMA_JOVEM;
         }
-
-        if (turmas.get(catequisando.getTurma().getIdTurma()) == null) {
-            throw new TurmaNaoEncontradaException(
-                    "A turma vinculada ao catequisando não está cadastrada no sistema."
-            );
-        }
-
-        // verifica as regras da turma
-        TipoTurma tipo = catequisando.getTurma().getTipoTurma();
-
-        boolean exigeResponsavel =
-                tipo == TipoTurma.CATEQUESE
-                        || tipo == TipoTurma.CRISMA_JOVEM;
 
         if (exigeResponsavel && vinculos.isEmpty()) {
             throw new IllegalArgumentException(
@@ -537,6 +539,13 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         if (usuario == administradorLogado) {
             throw new IllegalArgumentException(
                     "Para trocar a sua própria senha, use a opção Alterar minha senha."
+            );
+        }
+
+        if (usuario instanceof Catequisando c && c.isAguardandoTurma()) {
+            throw new IllegalArgumentException(
+                    "Este catequisando ainda aguarda turma: o acesso só pode ser "
+                            + "gerado depois que a turma for definida."
             );
         }
 
@@ -690,6 +699,15 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
+    public List<Catequisando> pesquisarCatequisandosAguardandoTurma() {
+        return catequisandos.values().stream()
+                .filter(Catequisando::isAguardandoTurma)
+                .sorted(Comparator.comparing(Catequisando::getNome)
+                        .thenComparing(Catequisando::getId))
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public void transferirCatequisando(
             String idCatequisando,
             String idNovaTurma
@@ -729,7 +747,8 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         }
 
         // impede transferencia para a mesma turma
-        if (catequisando.getTurma().getIdTurma().equals(idNovaTurma)) {
+        if (catequisando.getTurma() != null
+                && catequisando.getTurma().getIdTurma().equals(idNovaTurma)) {
             throw new IllegalArgumentException(
                     "O catequisando já está associado a esta turma."
             );
@@ -1137,10 +1156,12 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     // Crianças da Catequese Infantil não têm login: o acesso é dos responsáveis.
+    // Quem está aguardando turma também ainda não tem acesso: ele só passa a
+    // existir quando a turma é definida e o tipo dela permite.
     private boolean semAcessoProprio(Usuario usuario) {
         return usuario instanceof Catequisando catequisando
-                && catequisando.getTurma() != null
-                && catequisando.getTurma().getTipoTurma() == TipoTurma.CATEQUESE;
+                && (catequisando.getTurma() == null
+                || catequisando.getTurma().getTipoTurma() == TipoTurma.CATEQUESE);
     }
 
     private void validarTelefoneEIdade(String telefone, int idade) {

@@ -84,6 +84,10 @@ public interface SistemaEvangelizare {
 
     List<Catequisando> pesquisarCatequisandosPorTurma(String idTurma);
 
+    // Catequisandos já registrados cuja turma ainda não foi definida
+    List<Catequisando> pesquisarCatequisandosAguardandoTurma();
+
+    // Muda a turma do catequisando; para quem aguarda turma, é a definição da turma.
     void transferirCatequisando(String idCatequisando, String idNovaTurma)
             throws CatequisandoNaoEncontradoException,
             TurmaNaoEncontradaException;
@@ -101,7 +105,7 @@ public interface SistemaEvangelizare {
     void definirCoordenador(String idCatequista, boolean coordenador, Usuario administradorLogado)
             throws CatequistaNaoEncontradoException;
 
-    /** A turma completa: catequistas, catequisandos e os responsáveis de cada um. */
+    // A turma completa: catequistas, catequisandos e os responsáveis de cada um.
     ResumoDaTurma resumirTurma(String idTurma, Usuario administradorLogado)
             throws TurmaNaoEncontradaException;
 

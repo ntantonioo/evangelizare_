@@ -157,6 +157,11 @@ public class AtividadeServiceMap implements AtividadeService {
         }
 
         if (logado instanceof Catequisando catequisando) {
+            // Quem aguarda turma ainda não tem atividades.
+            if (catequisando.isAguardandoTurma()) {
+                return new ArrayList<>();
+            }
+
             String idTurma = catequisando.getTurma().getIdTurma();
 
             return atividades.values().stream()
