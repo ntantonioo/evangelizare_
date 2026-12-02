@@ -30,6 +30,7 @@ O sistema busca organizar as informações e definir permissões de acordo com o
 - [x] O administrador cadastra, consulta, edita, remove e transfere catequisandos de qualquer turma, e o menu do administrador foi organizado em submenus.
 - [x] Criação de Hasher para segurança das senhas
 - [x] Atividades: o catequista publica atividades para a sua turma, com título, descrição e prazo opcional; os catequisandos consultam; o administrador acompanha e remove.
+- [x]  Aguardando turma: o administrador registra a família antes de definir a turma (por exemplo, em um mutirão de cadastro). O catequisando fica "aguardando turma", sem acesso próprio e sem ver publicações de turma, e o responsável já recebe o seu código de acesso. As regras que dependem do tipo da turma (responsável obrigatório na Catequese Infantil e na Crisma Jovem, acesso próprio na Crisma Jovem e na Crisma Adulta) são conferidas quando a turma é definida, e nesse momento o código de primeiro acesso de quem passa a ter acesso próprio é gerado.
 - [x] Banco de dados SQLite: os dados são gravados automaticamente a cada alteração e continuam lá quando o programa é fechado e aberto de novo.
 - [x] Escolha de pessoas por busca de nome em listas numeradas, sem digitar IDs.
 - [ ] Desenvolver uma interface gráfica.
