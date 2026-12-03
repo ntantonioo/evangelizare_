@@ -23,7 +23,7 @@ public class TelaTurma {
 
     // CADASTRO DE TURMA
 
-    public void cadastrar() {
+    public void cadastrar(Usuario operador) {
         System.out.println("\n========== CADASTRO DE TURMA ==========");
         System.out.println("1 - Catequese Infantil");
         System.out.println("2 - Crisma Jovem");
@@ -94,7 +94,7 @@ public class TelaTurma {
                 System.out.println("Resposta inválida. Digite S ou N.");
             }
 
-            sistema.cadastrarTurma(turma);
+            sistema.cadastrarTurma(turma, operador);
 
             System.out.println("Turma cadastrada com sucesso!");
             System.out.println("ID da turma: " + turma.getIdTurma());
@@ -117,7 +117,7 @@ public class TelaTurma {
     }
 
     // EDITAR TURMA
-    public void editar() {
+    public void editar(Usuario operador) {
         System.out.println("\n========== EDITAR TURMA ==========");
 
         System.out.println("Digite o ID da turma que deseja editar: ");
@@ -251,7 +251,7 @@ public class TelaTurma {
                 System.out.println("Resposta inválida. Digite S ou N.");
             }
 
-            sistema.editarTurma(turmaAtualizada);
+            sistema.editarTurma(turmaAtualizada, operador);
 
             System.out.println("\nTurma editada com sucesso!");
             System.out.println("ID: " + idTurma);

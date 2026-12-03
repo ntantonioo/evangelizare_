@@ -47,7 +47,7 @@ public class TelaCatequista {
 
             case 3:
                 System.out.println("Perfil selecionado: Administrador.");
-                cadastrarAdministrador();
+                cadastrarAdministrador(administrador);
                 break;
 
             case 0:
@@ -85,7 +85,7 @@ public class TelaCatequista {
             );
             catequista.setLogin(login);
 
-            sistema.cadastrarCatequista(catequista);
+            sistema.cadastrarCatequista(catequista, administrador);
 
             System.out.println("\nCatequista cadastrado com sucesso!");
             Credenciais.exibir(catequista.getNome(), login, codigo);
@@ -106,7 +106,7 @@ public class TelaCatequista {
 
     // CADASTRAR ADMINISTRADOR
 
-    private void cadastrarAdministrador() {
+    private void cadastrarAdministrador(Usuario operador) {
         System.out.println("\n========== CADASTRO DO ADMINISTRADOR ==========");
 
         System.out.println("Nome: ");
@@ -127,7 +127,7 @@ public class TelaCatequista {
             );
             administrador.setLogin(login);
 
-            sistema.cadastrarAdministrador(administrador);
+            sistema.cadastrarAdministrador(administrador, operador);
 
             System.out.println("\nAdministrador cadastrado com sucesso!");
             Credenciais.exibir(nome, login, codigo);
@@ -149,7 +149,7 @@ public class TelaCatequista {
 
     // EDITAR CATEQUISTA
 
-    public void editar() {
+    public void editar(Usuario operador) {
         System.out.println("\n========== EDITAR CATEQUISTA ==========");
 
         Catequista catequista = seletor.buscarEEscolher(
@@ -182,7 +182,8 @@ public class TelaCatequista {
                     catequista.getId(),
                     telefone,
                     idade,
-                    anoDeIngresso
+                    anoDeIngresso,
+                    operador
             );
 
             System.out.println("\nCatequista atualizado com sucesso!");
@@ -196,7 +197,7 @@ public class TelaCatequista {
 
     // TRANSFERIR CATEQUISTA
 
-    public void transferir() {
+    public void transferir(Usuario operador) {
         System.out.println("\n========== TRANSFERIR CATEQUISTA ==========");
 
         Catequista catequista = seletor.buscarEEscolher(
@@ -218,7 +219,7 @@ public class TelaCatequista {
         }
 
         try {
-            sistema.transferirCatequista(catequista.getId(), novaTurma.getIdTurma());
+            sistema.transferirCatequista(catequista.getId(), novaTurma.getIdTurma(), operador);
 
             System.out.println("Catequista transferido com sucesso!");
 

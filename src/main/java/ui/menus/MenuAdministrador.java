@@ -171,11 +171,11 @@ public class MenuAdministrador {
                     break;
 
                 case 2:
-                    telaTurma.cadastrar();
+                    telaTurma.cadastrar(administrador);
                     break;
 
                 case 3:
-                    telaTurma.editar();
+                    telaTurma.editar(administrador);
                     break;
 
                 case 0:
@@ -202,11 +202,11 @@ public class MenuAdministrador {
 
             switch (opcao) {
                 case 1:
-                    telaCatequista.editar();
+                    telaCatequista.editar(administrador);
                     break;
 
                 case 2:
-                    telaCatequista.transferir();
+                    telaCatequista.transferir(administrador);
                     break;
 
                 case 3:

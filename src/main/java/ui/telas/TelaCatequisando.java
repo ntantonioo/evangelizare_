@@ -193,7 +193,7 @@ public class TelaCatequisando {
                 novo.adicionarResponsavel(vinculo.getResponsavel(), vinculo.getParentesco());
             }
 
-            sistema.cadastrarCatequisando(novo);
+            sistema.cadastrarCatequisando(novo, operador);
 
             System.out.println("\nCatequisando cadastrado com sucesso!");
 
@@ -271,7 +271,8 @@ public class TelaCatequisando {
                     selecionado.getId(),
                     telefone,
                     idade,
-                    vinculos
+                    vinculos,
+                    operador
             );
 
             System.out.println("\nDados atualizados com sucesso!");
@@ -311,7 +312,7 @@ public class TelaCatequisando {
                 return;
             }
 
-            sistema.removerCatequisando(selecionado.getId());
+            sistema.removerCatequisando(selecionado.getId(), operador);
 
             System.out.println("Catequisando removido com sucesso!");
 
@@ -395,7 +396,7 @@ public class TelaCatequisando {
                 && temAcessoProprio(novaTurma);
 
         try {
-            sistema.transferirCatequisando(catequisando.getId(), novaTurma.getIdTurma());
+            sistema.transferirCatequisando(catequisando.getId(), novaTurma.getIdTurma(), operador);
 
             System.out.println(aguardava
                     ? "Turma definida com sucesso!"
