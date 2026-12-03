@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import exception.AcessoNegadoException;
 import exception.CatequistaNaoEncontradoException;
 import exception.CatequisandoNaoEncontradoException;
 import exception.TurmaNaoEncontradaException;
@@ -108,7 +109,9 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     //CATEQUISTA
 
     @Override
-    public void cadastrarCatequista(Catequista catequista) {
+    public void cadastrarCatequista(Catequista catequista, Usuario operador) {
+        exigirAdministrador(operador, "Somente o administrador pode cadastrar catequistas.");
+
         validarNovoUsuario(catequista);
 
         // Quem vira coordenador é decidido depois, por um administrador.
@@ -128,8 +131,10 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public void removerCatequista(String id)
+    public void removerCatequista(String id, Usuario operador)
             throws CatequistaNaoEncontradoException {
+
+        exigirAdministrador(operador, "Somente o administrador pode remover catequistas.");
 
         if (!catequistas.containsKey(id)) {
             throw new CatequistaNaoEncontradoException(
@@ -163,8 +168,11 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public void atualizarCatequista(String id, String telefone, int idade, String anoDeIngresso)
+    public void atualizarCatequista(String id, String telefone, int idade, String anoDeIngresso,
+                                    Usuario operador)
             throws CatequistaNaoEncontradoException {
+
+        exigirAdministrador(operador, "Somente o administrador pode alterar catequistas.");
 
         Catequista catequista = pesquisarCatequistaPorId(id);
 
@@ -201,9 +209,12 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     @Override
     public void transferirCatequista(
             String idCatequista,
-            String idNovaTurma
+            String idNovaTurma,
+            Usuario operador
     ) throws CatequistaNaoEncontradoException,
             TurmaNaoEncontradaException {
+
+        exigirAdministrador(operador, "Somente o administrador pode transferir catequistas.");
 
         if (idCatequista == null || idCatequista.isBlank()) {
             throw new IllegalArgumentException(
@@ -273,7 +284,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     //CATEQUISANDO
 
     @Override
-    public void cadastrarCatequisando(Catequisando catequisando)
+    public void cadastrarCatequisando(Catequisando catequisando, Usuario operador)
             throws CatequisandoNaoEncontradoException {
 
         if (catequisando == null) {
@@ -281,6 +292,12 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
                     "O catequisando não pode ser nulo"
             );
         }
+
+        exigirGestaoDeCatequisandos(
+                operador,
+                idDaTurma(catequisando),
+                "Você só pode cadastrar catequisandos na sua própria turma."
+        );
 
         validarNovoUsuario(catequisando);
 
@@ -342,7 +359,15 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public void removerCatequisando(String id) throws CatequisandoNaoEncontradoException {
+    public void removerCatequisando(String id, Usuario operador)
+            throws CatequisandoNaoEncontradoException {
+
+        exigirGestaoDeCatequisandos(
+                operador,
+                idDaTurma(catequisandos.get(id)),
+                "Você só pode remover catequisandos da sua própria turma."
+        );
+
         if (!catequisandos.containsKey(id)) {
             throw new CatequisandoNaoEncontradoException("Catequisando nao encontrado: " + id);
         }
@@ -360,8 +385,15 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public void atualizarCatequisando(String id, String telefone, int idade, List<VinculoResponsavel> vinculos)
+    public void atualizarCatequisando(String id, String telefone, int idade,
+                                      List<VinculoResponsavel> vinculos, Usuario operador)
             throws CatequisandoNaoEncontradoException {
+
+        exigirGestaoDeCatequisandos(
+                operador,
+                idDaTurma(catequisandos.get(id)),
+                "Você só pode alterar catequisandos da sua própria turma."
+        );
 
         // verifica se o catequisando existe
         Catequisando catequisando = pesquisarCatequisandoPorId(id);
@@ -421,8 +453,40 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         if (usuario == null
                 || !usuario.ehAdministrador()
                 || usuarios.get(usuario.getId()) != usuario) {
-            throw new IllegalArgumentException(mensagem);
+            throw new AcessoNegadoException(mensagem);
         }
+    }
+
+    // Administrador (ou coordenador) mexe em qualquer catequisando. O catequista só
+    // mexe nos da turma dele; quem aguarda turma (idTurma nulo) é só do administrador.
+    // O operador precisa ser exatamente o usuário cadastrado, não uma cópia.
+    private void exigirGestaoDeCatequisandos(Usuario operador, String idTurma, String mensagem) {
+        if (operador == null
+                || operador.getId() == null
+                || usuarios.get(operador.getId()) != operador) {
+            throw new AcessoNegadoException(mensagem);
+        }
+
+        if (operador.ehAdministrador()) {
+            return;
+        }
+
+        Turma turma = idTurma == null ? null : turmas.get(idTurma);
+
+        boolean catequistaDaTurma = operador instanceof Catequista
+                && turma != null
+                && turma.getCatequistas().stream()
+                .anyMatch(c -> c.getId().equals(operador.getId()));
+
+        if (!catequistaDaTurma) {
+            throw new AcessoNegadoException(mensagem);
+        }
+    }
+
+    private static String idDaTurma(Catequisando catequisando) {
+        return catequisando == null || catequisando.getTurma() == null
+                ? null
+                : catequisando.getTurma().getIdTurma();
     }
 
     @Override
@@ -490,7 +554,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
 
         PoliticaDeSenha.validar(administrador.getSenha());
 
-        cadastrarAdministrador(administrador);
+        registrarAdministrador(administrador);
 
         // A senha foi escolhida pelo próprio administrador, então não é provisória.
         administrador.setSenhaProvisoria(false);
@@ -710,9 +774,13 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     @Override
     public void transferirCatequisando(
             String idCatequisando,
-            String idNovaTurma
+            String idNovaTurma,
+            Usuario operador
     ) throws CatequisandoNaoEncontradoException,
             TurmaNaoEncontradaException {
+
+        exigirAdministrador(
+                operador, "Somente o administrador pode transferir catequisandos de turma.");
 
         // valida os IDs informados
         if (idCatequisando == null || idCatequisando.isBlank()) {
@@ -777,8 +845,10 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     //TURMA
 
     @Override
-    public void cadastrarTurma(Turma turma)
+    public void cadastrarTurma(Turma turma, Usuario operador)
             throws CatequistaNaoEncontradoException {
+
+        exigirAdministrador(operador, "Somente o administrador pode cadastrar turmas.");
 
         if (turma == null) {
             throw new IllegalArgumentException(
@@ -845,7 +915,11 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
 
 
     @Override
-    public void removerTurma(String idTurma) throws TurmaNaoEncontradaException {
+    public void removerTurma(String idTurma, Usuario operador)
+            throws TurmaNaoEncontradaException {
+
+        exigirAdministrador(operador, "Somente o administrador pode remover turmas.");
+
         Turma turma = turmas.get(idTurma);
 
         if (turma == null) {
@@ -873,9 +947,11 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public void editarTurma(Turma turma)
+    public void editarTurma(Turma turma, Usuario operador)
             throws TurmaNaoEncontradaException,
             CatequistaNaoEncontradoException {
+
+        exigirAdministrador(operador, "Somente o administrador pode alterar turmas.");
 
         if (turma == null) {
             throw new IllegalArgumentException(
@@ -1068,7 +1144,14 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     // USÚARIOS E AUTENTIFICAÇÃO
 
     @Override
-    public void cadastrarAdministrador(Administrador administrador) {
+    public void cadastrarAdministrador(Administrador administrador, Usuario operador) {
+        exigirAdministrador(operador, "Somente o administrador pode cadastrar administradores.");
+
+        registrarAdministrador(administrador);
+    }
+
+    // Parte comum ao primeiro administrador (sem operador) e aos seguintes.
+    private void registrarAdministrador(Administrador administrador) {
         validarNovoUsuario(administrador);
         protegerSenha(administrador);
         usuarios.put(administrador.getId(), administrador);

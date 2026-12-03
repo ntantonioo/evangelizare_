@@ -21,9 +21,13 @@ import model.VinculoResponsavel;
 
 public interface SistemaEvangelizare {
 
+    // Operações que alteram dados recebem o "operador": o usuário que as pediu.
+    // O serviço confere a permissão dele (AcessoNegadoException se não puder).
+    // Administrador e coordenador contam como administrador (ehAdministrador()).
+
     // Usuários e autenticação
 
-    void cadastrarAdministrador(Administrador administrador);
+    void cadastrarAdministrador(Administrador administrador, Usuario operador);
 
     Usuario pesquisarUsuarioPorId(String id);
 
@@ -47,9 +51,9 @@ public interface SistemaEvangelizare {
 
     // Catequista
 
-    void cadastrarCatequista(Catequista catequista);
+    void cadastrarCatequista(Catequista catequista, Usuario operador);
 
-    void removerCatequista(String id)
+    void removerCatequista(String id, Usuario operador)
             throws CatequistaNaoEncontradoException;
 
     Catequista pesquisarCatequistaPorId(String id)
@@ -57,24 +61,27 @@ public interface SistemaEvangelizare {
 
     List<Catequista> pesquisarCatequistaPorNome(String nome);
 
-    void atualizarCatequista(String id, String telefone, int idade, String anoDeIngresso)
+    void atualizarCatequista(String id, String telefone, int idade, String anoDeIngresso,
+                             Usuario operador)
             throws CatequistaNaoEncontradoException;
 
     void transferirCatequista(
             String idCatequista,
-            String idNovaTurma
+            String idNovaTurma,
+            Usuario operador
     ) throws CatequistaNaoEncontradoException,
             TurmaNaoEncontradaException;
 
     // Catequisando
 
-    void cadastrarCatequisando(Catequisando catequisando)
+    void cadastrarCatequisando(Catequisando catequisando, Usuario operador)
             throws TurmaNaoEncontradaException;
 
-    void atualizarCatequisando(String id, String telefone, int idade, List<VinculoResponsavel> vinculos)
+    void atualizarCatequisando(String id, String telefone, int idade,
+                               List<VinculoResponsavel> vinculos, Usuario operador)
             throws CatequisandoNaoEncontradoException;
 
-    void removerCatequisando(String id)
+    void removerCatequisando(String id, Usuario operador)
             throws CatequisandoNaoEncontradoException;
 
     Catequisando pesquisarCatequisandoPorId(String id)
@@ -84,11 +91,11 @@ public interface SistemaEvangelizare {
 
     List<Catequisando> pesquisarCatequisandosPorTurma(String idTurma);
 
-    // Catequisandos já registrados cuja turma ainda não foi definida
+    /** Catequisandos já registrados cuja turma ainda não foi definida. */
     List<Catequisando> pesquisarCatequisandosAguardandoTurma();
 
-    // Muda a turma do catequisando; para quem aguarda turma, é a definição da turma.
-    void transferirCatequisando(String idCatequisando, String idNovaTurma)
+    /** Muda a turma do catequisando; para quem aguarda turma, é a definição da turma. */
+    void transferirCatequisando(String idCatequisando, String idNovaTurma, Usuario operador)
             throws CatequisandoNaoEncontradoException,
             TurmaNaoEncontradaException;
 
@@ -105,19 +112,19 @@ public interface SistemaEvangelizare {
     void definirCoordenador(String idCatequista, boolean coordenador, Usuario administradorLogado)
             throws CatequistaNaoEncontradoException;
 
-    // A turma completa: catequistas, catequisandos e os responsáveis de cada um.
+    /** A turma completa: catequistas, catequisandos e os responsáveis de cada um. */
     ResumoDaTurma resumirTurma(String idTurma, Usuario administradorLogado)
             throws TurmaNaoEncontradaException;
 
     // Turma
 
-    void cadastrarTurma(Turma turma)
+    void cadastrarTurma(Turma turma, Usuario operador)
             throws CatequistaNaoEncontradoException;
 
-    void removerTurma(String idTurma)
+    void removerTurma(String idTurma, Usuario operador)
             throws TurmaNaoEncontradaException;
 
-    void editarTurma(Turma turma)
+    void editarTurma(Turma turma, Usuario operador)
             throws TurmaNaoEncontradaException,
             CatequistaNaoEncontradoException;
 
