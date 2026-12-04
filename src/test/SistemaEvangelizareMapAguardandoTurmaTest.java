@@ -47,16 +47,16 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         maria = new Catequista("CAT001", "Maria Souza", "83988880000", 40, "senha123", "2015");
         Catequista joao = new Catequista("CAT002", "João Pereira", "83988880001", 35, "senha123", "2019");
         Catequista rosa = new Catequista("CAT003", "Rosa Lima", "83988880002", 50, "senha123", "2010");
-        sistema.cadastrarCatequista(maria);
-        sistema.cadastrarCatequista(joao);
-        sistema.cadastrarCatequista(rosa);
+        sistema.cadastrarCatequista(maria, admin);
+        sistema.cadastrarCatequista(joao, admin);
+        sistema.cadastrarCatequista(rosa, admin);
 
         infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
         jovem = new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao);
         adulto = new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa);
-        sistema.cadastrarTurma(infantil);
-        sistema.cadastrarTurma(jovem);
-        sistema.cadastrarTurma(adulto);
+        sistema.cadastrarTurma(infantil, admin);
+        sistema.cadastrarTurma(jovem, admin);
+        sistema.cadastrarTurma(adulto, admin);
     }
 
     private static Responsavel paula() {
@@ -82,7 +82,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("registra o catequisando sem turma e sem responsável")
         void registraSemTurmaESemResponsavel() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"), admin);
 
             Catequisando salvo = sistema.pesquisarCatequisandoPorId("CQS001");
 
@@ -97,7 +97,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             Catequisando ana = semTurma("CQS001", "Ana Clara", "ana.clara");
             ana.adicionarResponsavel(paula(), "Mãe");
 
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
 
             assertEquals("Paula Lima", sistema.pesquisarResponsavelPorId("RESP-PAULA").getNome());
             assertEquals(List.of("CQS001"),
@@ -109,7 +109,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void responsavelJaEntra() {
             Catequisando ana = semTurma("CQS001", "Ana Clara", "ana.clara");
             ana.adicionarResponsavel(paula(), "Mãe");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
 
             assertTrue(sistema.autenticarUsuario("paula.lima", "K7M2-9QXA"));
         }
@@ -121,7 +121,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             ana.adicionarResponsavel(
                     new Responsavel("RESP-JU", "Ju", "83955550000", 16, "K7M2-9QXA"), "Irmã");
 
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(ana));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(ana, admin));
 
             assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
             assertNull(sistema.pesquisarUsuarioPorId("CQS001"));
@@ -133,7 +133,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             Turma fantasma = new Turma("XX-99", TipoTurma.CRISMA_ADULTO, maria);
             Catequisando c = new Catequisando("CQS001", "Ana", "83966660000", 30, "ZZZZ-0000", fantasma);
 
-            assertThrows(TurmaNaoEncontradaException.class, () -> sistema.cadastrarCatequisando(c));
+            assertThrows(TurmaNaoEncontradaException.class, () -> sistema.cadastrarCatequisando(c, admin));
             assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
         }
 
@@ -142,16 +142,16 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void cadastroComTurmaNaoMudou() {
             Catequisando c = new Catequisando("CQS001", "Ana", "83966660000", 9, "ZZZZ-0000", infantil);
 
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
         }
 
         @Test
         @DisplayName("a lista de quem aguarda vem em ordem de nome e não inclui quem tem turma")
         void listaOrdenada() {
-            sistema.cadastrarCatequisando(semTurma("CQS002", "Zeca", "zeca"));
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"));
+            sistema.cadastrarCatequisando(semTurma("CQS002", "Zeca", "zeca"), admin);
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"), admin);
             sistema.cadastrarCatequisando(
-                    new Catequisando("CQS003", "Beto", "83966660003", 30, "ZZZZ-0000", adulto));
+                    new Catequisando("CQS003", "Beto", "83966660003", 30, "ZZZZ-0000", adulto), admin);
 
             assertEquals(List.of("CQS001", "CQS002"), ids(sistema.pesquisarCatequisandosAguardandoTurma()));
             assertEquals(List.of("CQS003"), ids(sistema.pesquisarCatequisandosPorTurma("CA-01")));
@@ -160,11 +160,11 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("pode ser encontrado pelo nome e removido")
         void encontraERemove() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"), admin);
 
             assertEquals(1, sistema.pesquisarCatequisandoPorNome("ana").size());
 
-            sistema.removerCatequisando("CQS001");
+            sistema.removerCatequisando("CQS001", admin);
 
             assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
         }
@@ -172,7 +172,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("não pertence a nenhuma turma na pesquisa por turma do catequisando")
         void semTurmaNaPesquisa() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"), admin);
 
             assertThrows(TurmaNaoEncontradaException.class,
                     () -> sistema.pesquisarTurmaPorCatequisando("CQS001"));
@@ -186,9 +186,9 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("definir uma turma Adulto não exige responsável")
         void adultoSemResponsavel() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani", "dani"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani", "dani"), admin);
 
-            sistema.transferirCatequisando("CQS001", "CA-01");
+            sistema.transferirCatequisando("CQS001", "CA-01", admin);
 
             Catequisando dani = sistema.pesquisarCatequisandoPorId("CQS001");
             assertFalse(dani.isAguardandoTurma());
@@ -200,14 +200,14 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("Infantil e Jovem exigem responsável; recusada a definição, ele continua aguardando")
         void exigeResponsavelNaInfantilENoJovem() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"), admin);
 
             IllegalArgumentException infantilRecusada = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "INF-01"));
+                    () -> sistema.transferirCatequisando("CQS001", "INF-01", admin));
             assertTrue(infantilRecusada.getMessage().contains("responsável"));
 
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "CJ-01"));
+                    () -> sistema.transferirCatequisando("CQS001", "CJ-01", admin));
 
             assertTrue(sistema.pesquisarCatequisandoPorId("CQS001").isAguardandoTurma());
         }
@@ -215,11 +215,11 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("depois de incluir o responsável pela edição, a turma pode ser definida")
         void incluiResponsavelEDefine() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"), admin);
 
             sistema.atualizarCatequisando("CQS001", "83966660000", 9,
-                    List.of(new VinculoResponsavel(paula(), "Mãe")));
-            sistema.transferirCatequisando("CQS001", "INF-01");
+                    List.of(new VinculoResponsavel(paula(), "Mãe")), admin);
+            sistema.transferirCatequisando("CQS001", "INF-01", admin);
 
             assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001").getTurma().getIdTurma());
             assertEquals("Paula Lima", sistema.pesquisarResponsavelPorId("RESP-PAULA").getNome());
@@ -228,9 +228,9 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("editar um catequisando que aguarda turma não exige responsável")
         void editarSemExigirResponsavel() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Ana", "ana"), admin);
 
-            sistema.atualizarCatequisando("CQS001", "83900001111", 10, List.of());
+            sistema.atualizarCatequisando("CQS001", "83900001111", 10, List.of(), admin);
 
             Catequisando ana = sistema.pesquisarCatequisandoPorId("CQS001");
             assertEquals("83900001111", ana.getTelefone());
@@ -241,10 +241,10 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("turma que não existe é recusada, e ele continua aguardando")
         void turmaInexistente() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani", "dani"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani", "dani"), admin);
 
             assertThrows(TurmaNaoEncontradaException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "XX-99"));
+                    () -> sistema.transferirCatequisando("CQS001", "XX-99", admin));
 
             assertTrue(sistema.pesquisarCatequisandoPorId("CQS001").isAguardandoTurma());
         }
@@ -252,13 +252,13 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("depois de definida, as regras de troca de turma voltam a valer")
         void depoisValemAsRegrasDeTransferencia() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani", "dani"));
-            sistema.transferirCatequisando("CQS001", "CA-01");
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani", "dani"), admin);
+            sistema.transferirCatequisando("CQS001", "CA-01", admin);
 
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "CA-01")); // mesma turma
+                    () -> sistema.transferirCatequisando("CQS001", "CA-01", admin)); // mesma turma
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "CJ-01")); // Jovem exige responsável
+                    () -> sistema.transferirCatequisando("CQS001", "CJ-01", admin)); // Jovem exige responsável
 
             assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS001").getTurma().getIdTurma());
         }
@@ -271,7 +271,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("enquanto aguarda turma, não entra no sistema nem com o código certo")
         void naoEntraEnquantoAguarda() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani Alves", "dani.alves"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani Alves", "dani.alves"), admin);
 
             assertFalse(sistema.autenticarUsuario("dani.alves", "ZZZZ-0000"));
         }
@@ -279,7 +279,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("o administrador não consegue gerar código para quem aguarda turma")
         void semCodigoEnquantoAguarda() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani Alves", "dani.alves"));
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani Alves", "dani.alves"), admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                     () -> sistema.redefinirSenha("CQS001", "NOVO-1234", admin));
@@ -290,8 +290,8 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("ao ganhar turma Adulto, o administrador gera o código e a pessoa entra")
         void ganhaAcessoNoAdulto() {
-            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani Alves", "dani.alves"));
-            sistema.transferirCatequisando("CQS001", "CA-01");
+            sistema.cadastrarCatequisando(semTurma("CQS001", "Dani Alves", "dani.alves"), admin);
+            sistema.transferirCatequisando("CQS001", "CA-01", admin);
 
             sistema.redefinirSenha("CQS001", "NOVO-1234", admin);
 
@@ -304,9 +304,9 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void infantilContinuaSemAcesso() {
             Catequisando ana = semTurma("CQS001", "Ana Clara", "ana.clara");
             ana.adicionarResponsavel(paula(), "Mãe");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
 
-            sistema.transferirCatequisando("CQS001", "INF-01");
+            sistema.transferirCatequisando("CQS001", "INF-01", admin);
 
             assertFalse(sistema.autenticarUsuario("ana.clara", "ZZZZ-0000"));
             assertThrows(IllegalArgumentException.class,
@@ -324,7 +324,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @BeforeEach
         void cadastra() {
             aguardando = semTurma("CQS001", "Dani Alves", "dani.alves");
-            sistema.cadastrarCatequisando(aguardando);
+            sistema.cadastrarCatequisando(aguardando, admin);
 
             sistema.cadastrarNoticia(
                     new Noticia("N1", "Missa de abertura", "Domingo às 9h", TipoNoticia.values()[0], admin, null),
@@ -354,7 +354,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         @Test
         @DisplayName("ao ganhar a turma, passa a ver as notícias e as atividades dela")
         void ganhaAsPublicacoesDaTurma() {
-            sistema.transferirCatequisando("CQS001", "CA-01");
+            sistema.transferirCatequisando("CQS001", "CA-01", admin);
 
             Catequisando dani = sistema.pesquisarCatequisandoPorId("CQS001");
 
@@ -375,7 +375,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void responsavelVeOFilho() {
             Catequisando ana = semTurma("CQS002", "Ana Clara", "ana.clara");
             ana.adicionarResponsavel(paula(), "Mãe");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
 
             List<Catequisando> filhos = sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA");
 

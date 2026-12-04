@@ -46,20 +46,20 @@ class ResponsavelServiceMapTest {
         servico = new ResponsavelServiceMap(sistema, atividades);
 
         admin = new Administrador("ADM001", "Administrador", "83999999999", 30, "admin123");
-        sistema.cadastrarAdministrador(admin);
+        sistema.cadastrarAdministradorInicial(admin);
 
         maria = new Catequista("CAT001", "Maria Souza", "83988880000", 35, "senha123", "2018");
         joao = new Catequista("CAT002", "João Pereira", "83988880001", 35, "senha123", "2018");
         rosa = new Catequista("CAT003", "Rosa Lima", "83988880002", 35, "senha123", "2018");
         for (Catequista c : List.of(maria, joao, rosa)) {
-            sistema.cadastrarCatequista(c);
+            sistema.cadastrarCatequista(c, admin);
         }
 
         infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
         jovem = new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao);
         adulto = new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa);
         for (Turma t : List.of(infantil, jovem, adulto)) {
-            sistema.cadastrarTurma(t);
+            sistema.cadastrarTurma(t, admin);
         }
 
         paula = new Responsavel("RESP-PAULA", "Paula Lima", "83977770000", 40, "senha123");
@@ -74,7 +74,7 @@ class ResponsavelServiceMapTest {
         dani = new Catequisando("CQS003", "Dani Alves", "83966660002", 30, "senha123", adulto);
         dani.adicionarResponsavel(rita, "Mãe");
         for (Catequisando c : List.of(ana, caio, dani)) {
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
         }
     }
 
@@ -106,7 +106,7 @@ class ResponsavelServiceMapTest {
     @Test
     @DisplayName("responsável sem filhos recebe listas vazias, sem erro")
     void semFilhos() {
-        sistema.removerCatequisando("CQS003");
+        sistema.removerCatequisando("CQS003", admin);
 
         assertTrue(servico.pesquisarFilhos(rita).isEmpty());
         assertTrue(servico.pesquisarNoticiasDosFilhos(rita).isEmpty());
@@ -153,7 +153,7 @@ class ResponsavelServiceMapTest {
         noticia("INF", maria, infantil);
         noticia("JOV", joao, jovem);
 
-        sistema.transferirCatequisando("CQS001", "CJ-01");
+        sistema.transferirCatequisando("CQS001", "CJ-01", admin);
 
         assertEquals(Set.of("JOV"), idsNoticias(servico.pesquisarNoticiasDosFilhos(jose)));
     }
@@ -176,7 +176,7 @@ class ResponsavelServiceMapTest {
     void irmaosNaMesmaTurma() {
         Catequisando bia = new Catequisando("CQS004", "Bia Lima", "83966660003", 8, "senha123", infantil);
         bia.adicionarResponsavel(paula, "Mãe");
-        sistema.cadastrarCatequisando(bia);
+        sistema.cadastrarCatequisando(bia, admin);
         atividade("INF-A", maria, "INF-01", null);
 
         assertEquals(List.of("INF-A"), idsAtividades(servico.pesquisarAtividadesDosFilhos(paula)));

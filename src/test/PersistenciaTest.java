@@ -36,6 +36,12 @@ import service.atividade.AtividadeServiceMap;
  */
 class PersistenciaTest {
 
+    // Depois de reiniciar o sistema, o administrador precisa ser o usuário carregado
+    // do banco: o serviço exige que o operador seja a instância cadastrada.
+    private static Usuario admin(Programa p) {
+        return p.sistema.pesquisarUsuarioPorId("ADM001");
+    }
+
     static {
         // Deixa o hash de senha rápido nos testes (só afeta esta execução).
         System.setProperty("evangelizare.hash.iteracoes", "1000");
@@ -91,18 +97,18 @@ class PersistenciaTest {
         Catequista maria = new Catequista("CAT001", "Maria Souza", "83988880000", 40, "senha123", "2015");
         Catequista joao = new Catequista("CAT002", "João Pereira", "83988880001", 35, "senha123", "2019");
         Catequista rosa = new Catequista("CAT003", "Rosa Lima", "83988880002", 50, "senha123", "2010");
-        p.sistema.cadastrarCatequista(maria);
-        p.sistema.cadastrarCatequista(joao);
-        p.sistema.cadastrarCatequista(rosa);
+        p.sistema.cadastrarCatequista(maria, admin);
+        p.sistema.cadastrarCatequista(joao, admin);
+        p.sistema.cadastrarCatequista(rosa, admin);
 
         Turma infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
-        p.sistema.cadastrarTurma(infantil);
-        p.sistema.cadastrarTurma(new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao));
+        p.sistema.cadastrarTurma(infantil, admin);
+        p.sistema.cadastrarTurma(new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao), admin);
 
         Catequisando ana = new Catequisando("CQS001", "Ana Clara", "83966660000", 9, "senha123", infantil);
         ana.adicionarResponsavel(new Responsavel("RESP-PAULA", "Paula Lima", "83977770000", 40, "senha123"), "Mãe");
         ana.adicionarResponsavel(new Responsavel("RESP-JOSE", "José Lima", "83977770001", 42, "senha123"), "Pai");
-        p.sistema.cadastrarCatequisando(ana);
+        p.sistema.cadastrarCatequisando(ana, admin);
 
         p.sistema.cadastrarNoticia(
                 new Noticia("N1", "Missa de abertura", "Domingo às 9h — com acentuação!", TipoNoticia.values()[0], admin, null), admin);
@@ -281,7 +287,7 @@ class PersistenciaTest {
 
                 Turma editada = new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003"));
                 editada.adicionarCatequista(p.sistema.pesquisarCatequistaPorId("CAT001"));
-                p.sistema.editarTurma(editada);
+                p.sistema.editarTurma(editada, admin(p));
             }
 
             try (Programa p = abrir()) {
@@ -370,11 +376,11 @@ class PersistenciaTest {
             try (Programa p = abrir()) {
                 popular(p);
 
-                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014");
+                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014", admin(p));
                 p.sistema.redefinirSenha("CAT003", "temporaria", p.sistema.pesquisarUsuarioPorId("ADM001"));
-                p.sistema.transferirCatequisando("CQS001", "CJ-01");
+                p.sistema.transferirCatequisando("CQS001", "CJ-01", admin(p));
                 p.sistema.atualizarCatequisando("CQS001", "83900002222", 10, List.of(
-                        new VinculoResponsavel(p.sistema.pesquisarResponsavelPorId("RESP-JOSE"), "Pai")));
+                        new VinculoResponsavel(p.sistema.pesquisarResponsavelPorId("RESP-JOSE"), "Pai")), admin(p));
                 p.sistema.removerNoticia("N2", p.sistema.pesquisarUsuarioPorId("ADM001"));
                 p.atividades.atualizarAtividade("ATV-01", "Novo título", "Nova descrição", null,
                         p.sistema.pesquisarCatequistaPorId("CAT001"));
@@ -410,7 +416,7 @@ class PersistenciaTest {
         void removerCatequisando() {
             try (Programa p = abrir()) {
                 popular(p);
-                p.sistema.removerCatequisando("CQS001");
+                p.sistema.removerCatequisando("CQS001", admin(p));
             }
 
             try (Programa p = abrir()) {
@@ -427,17 +433,17 @@ class PersistenciaTest {
             try (Programa p = abrir()) {
                 popular(p);
 
-                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014");
+                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014", admin(p));
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao(), "só a linha da Maria");
 
                 p.sistema.alterarSenha("CAT001", "senha123", "novaSenha1");
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
 
-                p.sistema.removerCatequisando("CQS001");
+                p.sistema.removerCatequisando("CQS001", admin(p));
                 assertEquals(3, p.repositorio.linhasAlteradasNaUltimaSincronizacao(),
                         "a linha do catequisando e os 2 vínculos com os responsáveis");
 
-                p.sistema.cadastrarCatequista(new Catequista("CAT009", "Nova", "83900000009", 30, "senha123", "2024"));
+                p.sistema.cadastrarCatequista(new Catequista("CAT009", "Nova", "83900000009", 30, "senha123", "2024"), admin(p));
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
             }
         }
@@ -447,13 +453,13 @@ class PersistenciaTest {
         void consultasENegadasNaoGravam() {
             try (Programa p = abrir()) {
                 popular(p);
-                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014");
+                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014", admin(p));
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
 
                 p.sistema.pesquisarCatequistaPorId("CAT001");
                 p.sistema.autenticarUsuario("ADM001", "admin1234");
                 assertThrows(IllegalArgumentException.class, () -> p.sistema.cadastrarCatequista(
-                        new Catequista("CAT001", "Duplicada", "83900000009", 30, "senha123", "2024")));
+                        new Catequista("CAT001", "Duplicada", "83900000009", 30, "senha123", "2024"), admin(p)));
 
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao(),
                         "a última gravação continua sendo a da atualização");
@@ -473,9 +479,9 @@ class PersistenciaTest {
 
                 assertThrows(CatequistaNaoEncontradoException.class, () -> p.sistema.pesquisarCatequistaPorId("NAO-EXISTE"));
                 assertThrows(CatequistaNaoEncontradoException.class,
-                        () -> p.sistema.atualizarCatequista("NAO-EXISTE", "83900001111", 41, "2014"));
+                        () -> p.sistema.atualizarCatequista("NAO-EXISTE", "83900001111", 41, "2014", admin(p)));
                 IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                        () -> p.sistema.removerCatequista("CAT001"));
+                        () -> p.sistema.removerCatequista("CAT001", admin(p)));
                 assertTrue(e.getMessage().contains("turmas associadas"));
             }
         }
@@ -495,11 +501,11 @@ class PersistenciaTest {
                 Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorId("ADM001");
                 Catequista rosa = p.sistema.pesquisarCatequistaPorId("CAT003");
                 Turma nova = new Turma("NOVA-01", TipoTurma.CRISMA_ADULTO, rosa);
-                p.sistema.cadastrarTurma(nova);
+                p.sistema.cadastrarTurma(nova, admin);
                 p.sistema.cadastrarNoticia(new Noticia("N3", "Da nova", "c", TipoNoticia.values()[0], rosa, nova), rosa);
                 p.atividades.cadastrarAtividade("ATV-03", "Da nova", "d", null, "NOVA-01", rosa);
 
-                p.sistema.removerTurma("NOVA-01");
+                p.sistema.removerTurma("NOVA-01", admin);
 
                 assertEquals(Set.of("N1", "N2"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(admin)));
                 assertEquals(Set.of("ATV-01", "ATV-02"), idsDeAtividades(p.atividades.pesquisarAtividadesDisponiveisPara(admin)));
@@ -521,8 +527,8 @@ class PersistenciaTest {
                 Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorId("ADM001");
 
                 // Maria sai da turma INF-01 (que passa a ser da Rosa) e depois é removida.
-                p.sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003")));
-                p.sistema.removerCatequista("CAT001");
+                p.sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003")), admin);
+                p.sistema.removerCatequista("CAT001", admin);
 
                 assertEquals(Set.of("N1"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(admin)),
                         "a notícia N2 era da Maria");
@@ -588,7 +594,7 @@ class PersistenciaTest {
 
                 Catequista lucia = new Catequista("id-interno-lucia", "Lúcia Reis", "83900000000", 30, "K7M2-9QXA", "2020");
                 lucia.setLogin("lucia.reis");
-                p.sistema.cadastrarCatequista(lucia);
+                p.sistema.cadastrarCatequista(lucia, admin(p));
                 validade = lucia.getProvisoriaValidaAte();
 
                 assertNotNull(validade);
@@ -658,7 +664,7 @@ class PersistenciaTest {
                 // um cadastro novo, já no esquema novo
                 Catequista lucia = new Catequista("id-lucia", "Lúcia Reis", "83900000000", 30, "K7M2-9QXA", "2020");
                 lucia.setLogin("lucia.reis");
-                p.sistema.cadastrarCatequista(lucia);
+                p.sistema.cadastrarCatequista(lucia, admin(p));
             }
 
             try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + arquivo());
@@ -720,7 +726,7 @@ class PersistenciaTest {
         void resumoNaoGrava() {
             try (Programa p = abrir()) {
                 Administrador admin = popular(p);
-                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014");
+                p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014", admin);
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
 
                 p.sistema.resumirTurma("INF-01", admin);
@@ -749,7 +755,7 @@ class PersistenciaTest {
                     for (int i = 0; i < 15; i++) {
                         p.sistema.cadastrarCatequista(new Catequista(
                                 "CAT-" + numero + "-" + i, "Catequista " + numero + "-" + i,
-                                "83900000000", 30, "senha123", "2020"));
+                                "83900000000", 30, "senha123", "2020"), admin(p));
                     }
                 }));
 

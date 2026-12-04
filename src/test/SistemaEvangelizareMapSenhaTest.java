@@ -41,24 +41,24 @@ class SistemaEvangelizareMapSenhaTest {
         sistema.cadastrarAdministradorInicial(admin);
 
         maria = new Catequista("CAT001", "Maria Souza", "83988880000", 40, "senha123", "2015");
-        sistema.cadastrarCatequista(maria);
+        sistema.cadastrarCatequista(maria, admin);
 
         Turma infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
-        sistema.cadastrarTurma(infantil);
+        sistema.cadastrarTurma(infantil, admin);
 
         paula = new Responsavel("RESP-PAULA", "Paula Lima", "83977770000", 40, "senha123");
         ana = new Catequisando("CQS001", "Ana Clara", "83966660000", 9, "senha123", infantil);
         ana.adicionarResponsavel(paula, "Mãe");
-        sistema.cadastrarCatequisando(ana);
+        sistema.cadastrarCatequisando(ana, admin);
 
         Catequista joao = new Catequista("CAT002", "João Pereira", "83988880001", 35, "senha123", "2019");
-        sistema.cadastrarCatequista(joao);
+        sistema.cadastrarCatequista(joao, admin);
         Turma jovem = new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao);
-        sistema.cadastrarTurma(jovem);
+        sistema.cadastrarTurma(jovem, admin);
 
         caio = new Catequisando("CQS002", "Caio Souza", "83966660001", 15, "senha123", jovem);
         caio.adicionarResponsavel(paula, "Tia");
-        sistema.cadastrarCatequisando(caio);
+        sistema.cadastrarCatequisando(caio, admin);
     }
 
     private static void assertMensagemContem(IllegalArgumentException e, String trecho) {
@@ -136,7 +136,7 @@ class SistemaEvangelizareMapSenhaTest {
             assertTrue(paula.isSenhaProvisoria(), "responsável cadastrado junto com o catequisando");
 
             Administrador segundo = new Administrador("ADM002", "Segundo", "83911110000", 31, "temporaria1");
-            sistema.cadastrarAdministrador(segundo);
+            sistema.cadastrarAdministrador(segundo, admin);
             assertTrue(segundo.isSenhaProvisoria(), "administrador cadastrado por outro administrador");
         }
 
@@ -148,7 +148,7 @@ class SistemaEvangelizareMapSenhaTest {
 
             Catequisando bia = new Catequisando("CQS003", "Bia", "83966660003", 8, "senha123", ana.getTurma());
             bia.adicionarResponsavel(paula, "Mãe");
-            sistema.cadastrarCatequisando(bia);
+            sistema.cadastrarCatequisando(bia, admin);
 
             assertFalse(paula.isSenhaProvisoria(), "a senha dela já era dela");
             assertTrue(sistema.autenticarUsuario("RESP-PAULA", "paulaNova1"));

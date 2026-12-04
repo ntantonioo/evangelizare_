@@ -45,7 +45,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
         maria = new Catequista("CAT003", "Maria Souza", "83988880003", 40, "senha123", "2015");
         rosa = new Catequista("CAT004", "Rosa Lima", "83988880004", 38, "senha123", "2018");
         for (Catequista c : List.of(antonio, thereza, maria, rosa)) {
-            sistema.cadastrarCatequista(c);
+            sistema.cadastrarCatequista(c, admin);
         }
 
         jovem = new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, antonio);
@@ -53,7 +53,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
         infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
         adulto = new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa);
         for (Turma t : List.of(jovem, infantil, adulto)) {
-            sistema.cadastrarTurma(t);
+            sistema.cadastrarTurma(t, admin);
         }
 
         paula = new Responsavel("RESP-PAULA", "Paula Lima", "83977770001", 40, "senha123");
@@ -68,7 +68,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
         ana = new Catequisando("CQS003", "Ana Clara", "83966660003", 9, "senha123", infantil);
         ana.adicionarResponsavel(paula, "Mãe");
         for (Catequisando c : List.of(caio, beto, ana)) {
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
         }
     }
 
@@ -168,7 +168,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
             Catequista espertinho = new Catequista("CAT099", "Espertinho", "83900000000", 30, "senha123", "2024");
             espertinho.setCoordenador(true);
 
-            sistema.cadastrarCatequista(espertinho);
+            sistema.cadastrarCatequista(espertinho, admin);
 
             assertFalse(espertinho.isCoordenador());
             assertFalse(espertinho.ehAdministrador());
@@ -281,7 +281,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
             assertMensagemContem(e1, "último administrador");
 
             IllegalArgumentException e2 = assertThrows(IllegalArgumentException.class,
-                    () -> soComCoordenador.removerCatequista("CAT001"));
+                    () -> soComCoordenador.removerCatequista("CAT001", coordenador));
             assertMensagemContem(e2, "último administrador");
 
             assertTrue(coordenador.isCoordenador());
@@ -301,7 +301,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
             // agora Thereza é a única: não pode mais ser retirada
             assertThrows(IllegalArgumentException.class, () -> soComCoordenador.definirCoordenador("CAT002", false, segundo));
 
-            soComCoordenador.removerCatequista("CAT001");
+            soComCoordenador.removerCatequista("CAT001", segundo);
             assertThrows(CatequistaNaoEncontradoException.class, () -> soComCoordenador.pesquisarCatequistaPorId("CAT001"));
         }
 
@@ -311,7 +311,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
             Catequista comum = new Catequista("CAT005", "Lúcia Reis", "83988880005", 30, "senha123", "2020");
             soComCoordenador.restaurar(List.of(coordenador, comum), List.of(), List.of());
 
-            soComCoordenador.removerCatequista("CAT005");
+            soComCoordenador.removerCatequista("CAT005", coordenador);
 
             assertThrows(CatequistaNaoEncontradoException.class, () -> soComCoordenador.pesquisarCatequistaPorId("CAT005"));
         }
@@ -354,7 +354,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
         void responsavelRepetidoContaUmaVez() {
             Catequisando bia = new Catequisando("CQS004", "Bia Costa", "83966660004", 15, "senha123", jovem);
             bia.adicionarResponsavel(rita, "Mãe");
-            sistema.cadastrarCatequisando(bia);
+            sistema.cadastrarCatequisando(bia, admin);
 
             ResumoDaTurma r = sistema.resumirTurma("CJ-01", admin);
 
@@ -385,7 +385,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
         @Test
         @DisplayName("acompanha as mudanças: depois de uma transferência, o resumo se atualiza")
         void acompanhaMudancas() {
-            sistema.transferirCatequisando("CQS002", "CA-01");
+            sistema.transferirCatequisando("CQS002", "CA-01", admin);
 
             assertEquals(List.of("Caio Souza"), nomes(sistema.resumirTurma("CJ-01", admin).getCatequisandos()));
             assertEquals(List.of("Beto Alves"), nomes(sistema.resumirTurma("CA-01", admin).getCatequisandos()));

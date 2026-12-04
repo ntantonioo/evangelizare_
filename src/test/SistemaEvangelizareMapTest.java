@@ -45,21 +45,21 @@ class SistemaEvangelizareMapTest {
         sistema = new SistemaEvangelizareMap();
 
         admin = new Administrador("ADM001", "Administrador", "83999999999", 30, "admin123");
-        sistema.cadastrarAdministrador(admin);
+        sistema.cadastrarAdministradorInicial(admin);
 
         maria = novoCatequista("CAT001", "Maria Souza");
         joao = novoCatequista("CAT002", "João Pereira");
         rosa = novoCatequista("CAT003", "Rosa Lima");
         pedro = novoCatequista("CAT004", "Pedro Alves");
         for (Catequista c : List.of(maria, joao, rosa, pedro)) {
-            sistema.cadastrarCatequista(c);
+            sistema.cadastrarCatequista(c, admin);
         }
 
         infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
         jovem = new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao);
         adulto = new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa);
         for (Turma t : List.of(infantil, jovem, adulto)) {
-            sistema.cadastrarTurma(t);
+            sistema.cadastrarTurma(t, admin);
         }
     }
 
@@ -133,18 +133,18 @@ class SistemaEvangelizareMapTest {
         @DisplayName("rejeita ID já usado, mesmo por outro perfil")
         void rejeitaIdDuplicadoEntrePerfis() {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequista(novoCatequista("ADM001", "Impostor")));
+                    () -> sistema.cadastrarCatequista(novoCatequista("ADM001", "Impostor"), admin));
             assertMensagemContem(e, "Já existe um usuário");
 
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("CAT001", "Outro", "83911110000", 40, "x12345")));
+                    new Administrador("CAT001", "Outro", "83911110000", 40, "x12345"), admin));
         }
 
         @Test
         @DisplayName("cadastro duplicado não altera a senha do usuário original")
         void duplicadoNaoAlteraSenhaOriginal() {
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("ADM001", "Outro", "83911110000", 40, "novaSenha")));
+                    new Administrador("ADM001", "Outro", "83911110000", 40, "novaSenha"), admin));
 
             assertTrue(sistema.autenticarUsuario("ADM001", "admin123"));
             assertFalse(sistema.autenticarUsuario("ADM001", "novaSenha"));
@@ -153,25 +153,25 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("rejeita usuário nulo e ID em branco")
         void rejeitaUsuarioNuloEIdEmBranco() {
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(null));
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequista(null));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(null, admin));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequista(null, admin));
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("  ", "Sem ID", "83911110000", 40, "x12345")));
+                    new Administrador("  ", "Sem ID", "83911110000", 40, "x12345"), admin));
         }
 
         @Test
         @DisplayName("exige nome, telefone, senha e idade positiva")
         void exigeCamposObrigatorios() {
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("ADM002", " ", "83911110000", 40, "x12345")), "nome em branco");
+                    new Administrador("ADM002", " ", "83911110000", 40, "x12345"), admin), "nome em branco");
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("ADM002", "Nome", "", 40, "x12345")), "telefone em branco");
+                    new Administrador("ADM002", "Nome", "", 40, "x12345"), admin), "telefone em branco");
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("ADM002", "Nome", "83911110000", 40, "")), "senha em branco");
+                    new Administrador("ADM002", "Nome", "83911110000", 40, ""), admin), "senha em branco");
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("ADM002", "Nome", "83911110000", 0, "x12345")), "idade zero");
+                    new Administrador("ADM002", "Nome", "83911110000", 0, "x12345"), admin), "idade zero");
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarAdministrador(
-                    new Administrador("ADM002", "Nome", "83911110000", -5, "x12345")), "idade negativa");
+                    new Administrador("ADM002", "Nome", "83911110000", -5, "x12345"), admin), "idade negativa");
             assertNull(sistema.pesquisarUsuarioPorId("ADM002"), "nenhum cadastro inválido pode ter sido salvo");
         }
 
@@ -179,7 +179,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("um segundo administrador cadastrado consegue entrar")
         void segundoAdministradorConsegueEntrar() {
             sistema.cadastrarAdministrador(
-                    new Administrador("ADM002", "Segundo Admin", "83911110000", 41, "outraSenha1"));
+                    new Administrador("ADM002", "Segundo Admin", "83911110000", 41, "outraSenha1"), admin);
 
             assertTrue(sistema.autenticarUsuario("ADM002", "outraSenha1"));
             assertFalse(sistema.autenticarUsuario("ADM002", "admin123"));
@@ -217,14 +217,14 @@ class SistemaEvangelizareMapTest {
         @DisplayName("exige o ano de ingresso")
         void exigeAnoDeIngresso() {
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequista(
-                    new Catequista("CAT099", "Sem Ano", "83911110000", 30, "x12345", " ")));
+                    new Catequista("CAT099", "Sem Ano", "83911110000", 30, "x12345", " "), admin));
             assertNull(sistema.pesquisarUsuarioPorId("CAT099"));
         }
 
         @Test
         @DisplayName("atualiza telefone, idade e ano de ingresso")
         void atualiza() {
-            sistema.atualizarCatequista("CAT001", "83900001111", 50, "2010");
+            sistema.atualizarCatequista("CAT001", "83900001111", 50, "2010", admin);
 
             Catequista c = sistema.pesquisarCatequistaPorId("CAT001");
             assertEquals("83900001111", c.getTelefone());
@@ -240,9 +240,9 @@ class SistemaEvangelizareMapTest {
             String anoAntes = maria.getAnoDeIngresso();
 
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.atualizarCatequista("CAT001", "83900001111", 0, "2010"));
+                    () -> sistema.atualizarCatequista("CAT001", "83900001111", 0, "2010", admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.atualizarCatequista("CAT001", "83900001111", 50, " "));
+                    () -> sistema.atualizarCatequista("CAT001", "83900001111", 50, " ", admin));
 
             assertEquals(telefoneAntes, maria.getTelefone(), "o telefone não pode ter mudado");
             assertEquals(idadeAntes, maria.getIdade());
@@ -253,14 +253,14 @@ class SistemaEvangelizareMapTest {
         @DisplayName("atualizar catequista inexistente lança exceção")
         void atualizarInexistente() {
             assertThrows(CatequistaNaoEncontradoException.class,
-                    () -> sistema.atualizarCatequista("NAO-EXISTE", "83900001111", 50, "2010"));
+                    () -> sistema.atualizarCatequista("NAO-EXISTE", "83900001111", 50, "2010", admin));
         }
 
         @Test
         @DisplayName("não remove catequista que ainda tem turma")
         void naoRemoveCatequistaComTurma() {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.removerCatequista("CAT001"));
+                    () -> sistema.removerCatequista("CAT001", admin));
             assertMensagemContem(e, "turmas associadas");
             assertSame(maria, sistema.pesquisarCatequistaPorId("CAT001"));
         }
@@ -268,7 +268,7 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("remove catequista sem turma, e ele deixa de entrar no sistema")
         void removeCatequistaSemTurma() {
-            sistema.removerCatequista("CAT004");
+            sistema.removerCatequista("CAT004", admin);
 
             assertThrows(CatequistaNaoEncontradoException.class,
                     () -> sistema.pesquisarCatequistaPorId("CAT004"));
@@ -279,8 +279,8 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("depois de remover a turma, o catequista pode ser removido")
         void removeAposRemoverTurma() {
-            sistema.removerTurma("INF-01");
-            sistema.removerCatequista("CAT001");
+            sistema.removerTurma("INF-01", admin);
+            sistema.removerCatequista("CAT001", admin);
 
             assertNull(sistema.pesquisarUsuarioPorId("CAT001"));
         }
@@ -289,7 +289,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("remover catequista inexistente lança exceção")
         void removerInexistente() {
             assertThrows(CatequistaNaoEncontradoException.class,
-                    () -> sistema.removerCatequista("NAO-EXISTE"));
+                    () -> sistema.removerCatequista("NAO-EXISTE", admin));
         }
     }
 
@@ -301,7 +301,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("cadastra turma com um catequista e pesquisa por ID")
         void cadastraComUmCatequista() {
             Turma t = new Turma("NOVA-01", TipoTurma.CATEQUESE, pedro);
-            sistema.cadastrarTurma(t);
+            sistema.cadastrarTurma(t, admin);
 
             assertSame(t, sistema.pesquisarTurmaPorId("NOVA-01").get(0));
         }
@@ -310,11 +310,11 @@ class SistemaEvangelizareMapTest {
         @DisplayName("aceita turma com dois catequistas")
         void cadastraComDoisCatequistas() {
             Catequista extra = novoCatequista("CAT005", "Lúcia Reis");
-            sistema.cadastrarCatequista(extra);
+            sistema.cadastrarCatequista(extra, admin);
 
             Turma t = new Turma("NOVA-01", TipoTurma.CATEQUESE, pedro);
             t.adicionarCatequista(extra);
-            sistema.cadastrarTurma(t);
+            sistema.cadastrarTurma(t, admin);
 
             assertEquals(2, sistema.pesquisarTurmaPorId("NOVA-01").get(0).getCatequistas().size());
         }
@@ -322,13 +322,13 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("rejeita turma nula, sem ID, sem tipo ou sem catequista")
         void rejeitaTurmaIncompleta() {
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarTurma(null));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarTurma(null, admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarTurma(new Turma(" ", TipoTurma.CATEQUESE, pedro)), "ID em branco");
+                    () -> sistema.cadastrarTurma(new Turma(" ", TipoTurma.CATEQUESE, pedro), admin), "ID em branco");
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", null, pedro)), "sem tipo");
+                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", null, pedro), admin), "sem tipo");
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", TipoTurma.CATEQUESE, null)), "sem catequista");
+                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", TipoTurma.CATEQUESE, null), admin), "sem catequista");
             assertThrows(TurmaNaoEncontradaException.class, () -> sistema.pesquisarTurmaPorId("NOVA-01"));
         }
 
@@ -336,7 +336,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("rejeita ID de turma já existente")
         void rejeitaIdDuplicado() {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, pedro)));
+                    () -> sistema.cadastrarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, pedro), admin));
             assertMensagemContem(e, "Já existe uma turma");
         }
 
@@ -346,14 +346,14 @@ class SistemaEvangelizareMapTest {
             Catequista fantasma = novoCatequista("CAT999", "Fantasma");
 
             assertThrows(CatequistaNaoEncontradoException.class,
-                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", TipoTurma.CATEQUESE, fantasma)));
+                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", TipoTurma.CATEQUESE, fantasma), admin));
         }
 
         @Test
         @DisplayName("um catequista não pode estar em duas turmas")
         void catequistaEmUmaSoTurma() {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", TipoTurma.CATEQUESE, maria)));
+                    () -> sistema.cadastrarTurma(new Turma("NOVA-01", TipoTurma.CATEQUESE, maria), admin));
             assertMensagemContem(e, "outra turma");
         }
 
@@ -377,7 +377,7 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("pesquisa por catequisando")
         void pesquisaPorCatequisando() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
 
             assertEquals(List.of(infantil), sistema.pesquisarTurmaPorCatequisando("CQS001"));
             assertThrows(CatequisandoNaoEncontradoException.class,
@@ -393,7 +393,7 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("remove turma sem catequisandos")
         void removeTurmaVazia() {
-            sistema.removerTurma("CA-01");
+            sistema.removerTurma("CA-01", admin);
 
             assertThrows(TurmaNaoEncontradaException.class, () -> sistema.pesquisarTurmaPorId("CA-01"));
         }
@@ -401,10 +401,10 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("não remove turma que ainda tem catequisandos")
         void naoRemoveTurmaComCatequisandos() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.removerTurma("INF-01"));
+                    () -> sistema.removerTurma("INF-01", admin));
             assertMensagemContem(e, "catequisandos vinculados");
             assertSame(infantil, sistema.pesquisarTurmaPorId("INF-01").get(0));
         }
@@ -412,13 +412,13 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("remover turma inexistente lança exceção")
         void removerInexistente() {
-            assertThrows(TurmaNaoEncontradaException.class, () -> sistema.removerTurma("NAO-EXISTE"));
+            assertThrows(TurmaNaoEncontradaException.class, () -> sistema.removerTurma("NAO-EXISTE", admin));
         }
 
         @Test
         @DisplayName("edição pode mudar o tipo da turma")
         void editaTipo() {
-            sistema.editarTurma(new Turma("INF-01", TipoTurma.CRISMA_ADULTO, maria));
+            sistema.editarTurma(new Turma("INF-01", TipoTurma.CRISMA_ADULTO, maria), admin);
 
             assertEquals(TipoTurma.CRISMA_ADULTO, sistema.pesquisarTurmaPorId("INF-01").get(0).getTipoTurma());
         }
@@ -426,7 +426,7 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("edição pode trocar o catequista, liberando o anterior")
         void editaCatequista() {
-            sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, pedro));
+            sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, pedro), admin);
 
             assertEquals(List.of(pedro), sistema.pesquisarTurmaPorId("INF-01").get(0).getCatequistas());
             assertTrue(sistema.pesquisarTurmaPorCatequista("CAT001").isEmpty());
@@ -437,7 +437,7 @@ class SistemaEvangelizareMapTest {
         void editaAcrescentandoSegundoCatequista() {
             Turma editada = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
             editada.adicionarCatequista(pedro);
-            sistema.editarTurma(editada);
+            sistema.editarTurma(editada, admin);
 
             assertEquals(2, sistema.pesquisarTurmaPorId("INF-01").get(0).getCatequistas().size());
         }
@@ -446,7 +446,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("edição rejeita catequista que já está em outra turma")
         void editaRejeitaCatequistaDeOutraTurma() {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, joao)));
+                    () -> sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, joao), admin));
             assertMensagemContem(e, "outra turma");
             assertEquals(List.of(maria), sistema.pesquisarTurmaPorId("INF-01").get(0).getCatequistas());
         }
@@ -455,21 +455,21 @@ class SistemaEvangelizareMapTest {
         @DisplayName("edição rejeita turma inexistente, sem tipo ou sem catequista")
         void editaRejeitaDadosInvalidos() {
             assertThrows(TurmaNaoEncontradaException.class,
-                    () -> sistema.editarTurma(new Turma("NAO-EXISTE", TipoTurma.CATEQUESE, maria)));
+                    () -> sistema.editarTurma(new Turma("NAO-EXISTE", TipoTurma.CATEQUESE, maria), admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.editarTurma(new Turma("INF-01", null, maria)));
+                    () -> sistema.editarTurma(new Turma("INF-01", null, maria), admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, null)));
-            assertThrows(IllegalArgumentException.class, () -> sistema.editarTurma(null));
+                    () -> sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, null), admin));
+            assertThrows(IllegalArgumentException.class, () -> sistema.editarTurma(null, admin));
         }
 
         @Test
         @DisplayName("não permite mudar para tipo que exige responsável se há catequisando sem responsável")
         void naoMudaTipoSeFaltaResponsavel() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", adulto, false));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", adulto, false), admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.editarTurma(new Turma("CA-01", TipoTurma.CATEQUESE, rosa)));
+                    () -> sistema.editarTurma(new Turma("CA-01", TipoTurma.CATEQUESE, rosa), admin));
             assertMensagemContem(e, "não possui responsável");
             assertEquals(TipoTurma.CRISMA_ADULTO, sistema.pesquisarTurmaPorId("CA-01").get(0).getTipoTurma());
         }
@@ -483,7 +483,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("cadastra na Catequese Infantil com responsável")
         void cadastraNaCatequese() {
             Catequisando c = novoCatequisando("CQS001", infantil, true);
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
 
             assertSame(c, sistema.pesquisarCatequisandoPorId("CQS001"));
             assertFalse(sistema.autenticarUsuario("CQS001", "senha123"),
@@ -495,11 +495,11 @@ class SistemaEvangelizareMapTest {
         @DisplayName("Catequese Infantil e Crisma Jovem exigem responsável")
         void exigeResponsavelEmInfantilEJovem() {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, false)));
+                    () -> sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, false), admin));
             assertMensagemContem(e, "exige pelo menos um responsável");
 
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(novoCatequisando("CQS002", jovem, false)));
+                    () -> sistema.cadastrarCatequisando(novoCatequisando("CQS002", jovem, false), admin));
 
             assertNull(sistema.pesquisarUsuarioPorId("CQS001"), "cadastro recusado não pode ser salvo");
             assertNull(sistema.pesquisarUsuarioPorId("CQS002"));
@@ -508,7 +508,7 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("Crisma Adulto não exige responsável")
         void adultoNaoExigeResponsavel() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", adulto, false));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", adulto, false), admin);
 
             assertTrue(sistema.pesquisarCatequisandoPorId("CQS001").getResponsaveis().isEmpty());
         }
@@ -519,23 +519,23 @@ class SistemaEvangelizareMapTest {
             Turma fantasma = new Turma("FANTASMA", TipoTurma.CRISMA_ADULTO, pedro);
 
             assertThrows(TurmaNaoEncontradaException.class,
-                    () -> sistema.cadastrarCatequisando(novoCatequisando("CQS001", fantasma, false)));
+                    () -> sistema.cadastrarCatequisando(novoCatequisando("CQS001", fantasma, false), admin));
         }
 
         @Test
         @DisplayName("rejeita ID já usado por outro usuário")
         void rejeitaIdDuplicado() {
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(novoCatequisando("ADM001", adulto, false)));
+                    () -> sistema.cadastrarCatequisando(novoCatequisando("ADM001", adulto, false), admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(null));
+                    () -> sistema.cadastrarCatequisando(null, admin));
         }
 
         @Test
         @DisplayName("fica ligado à turma registrada no sistema")
         void ligadoATurmaRegistrada() {
             Catequisando c = novoCatequisando("CQS001", infantil, true);
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
 
             assertSame(infantil, c.getTurma());
         }
@@ -546,9 +546,9 @@ class SistemaEvangelizareMapTest {
             Catequisando a = novoCatequisando("CQS001", infantil, true);
             Catequisando b = novoCatequisando("CQS002", infantil, true);
             Catequisando c = novoCatequisando("CQS003", adulto, false);
-            sistema.cadastrarCatequisando(a);
-            sistema.cadastrarCatequisando(b);
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(a, admin);
+            sistema.cadastrarCatequisando(b, admin);
+            sistema.cadastrarCatequisando(c, admin);
 
             assertEquals(2, sistema.pesquisarCatequisandosPorTurma("INF-01").size());
             assertEquals(List.of(c), sistema.pesquisarCatequisandosPorTurma("CA-01"));
@@ -561,10 +561,10 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("atualiza telefone, idade e responsáveis")
         void atualiza() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
             VinculoResponsavel novo = new VinculoResponsavel(novoResponsavel("RESP-JOSE"), "Pai");
 
-            sistema.atualizarCatequisando("CQS001", "83900002222", 13, List.of(novo));
+            sistema.atualizarCatequisando("CQS001", "83900002222", 13, List.of(novo), admin);
 
             Catequisando c = sistema.pesquisarCatequisandoPorId("CQS001");
             assertEquals("83900002222", c.getTelefone());
@@ -578,13 +578,13 @@ class SistemaEvangelizareMapTest {
         @DisplayName("atualização que deixaria turma exigente sem responsável é recusada e nada muda")
         void atualizacaoSemResponsavelNaoAlteraNada() {
             Catequisando c = novoCatequisando("CQS001", infantil, true);
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
             String telefoneAntes = c.getTelefone();
 
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.atualizarCatequisando("CQS001", "83900002222", 13, List.of()));
+                    () -> sistema.atualizarCatequisando("CQS001", "83900002222", 13, List.of(), admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.atualizarCatequisando("CQS001", "83900002222", 13, null));
+                    () -> sistema.atualizarCatequisando("CQS001", "83900002222", 13, null, admin));
 
             assertEquals(telefoneAntes, c.getTelefone());
             assertEquals(1, c.getResponsaveis().size());
@@ -594,14 +594,14 @@ class SistemaEvangelizareMapTest {
         @DisplayName("atualização com dado inválido não altera nenhum dado")
         void atualizacaoInvalidaNaoAlteraNada() {
             Catequisando c = novoCatequisando("CQS001", infantil, true);
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
             String telefoneAntes = c.getTelefone();
             int idadeAntes = c.getIdade();
 
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.atualizarCatequisando("CQS001", "83900002222", 0, List.of(new VinculoResponsavel(novoResponsavel("RESP-X"), "Mãe"))));
+                    () -> sistema.atualizarCatequisando("CQS001", "83900002222", 0, List.of(new VinculoResponsavel(novoResponsavel("RESP-X"), "Mãe")), admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.atualizarCatequisando("CQS001", " ", 13, List.of(new VinculoResponsavel(novoResponsavel("RESP-X"), "Mãe"))));
+                    () -> sistema.atualizarCatequisando("CQS001", " ", 13, List.of(new VinculoResponsavel(novoResponsavel("RESP-X"), "Mãe")), admin));
 
             assertEquals(telefoneAntes, c.getTelefone(), "o telefone não pode ter mudado");
             assertEquals(idadeAntes, c.getIdade());
@@ -611,35 +611,35 @@ class SistemaEvangelizareMapTest {
         @DisplayName("atualizar catequisando inexistente lança exceção")
         void atualizarInexistente() {
             assertThrows(CatequisandoNaoEncontradoException.class,
-                    () -> sistema.atualizarCatequisando("NAO-EXISTE", "83900002222", 13, List.of()));
+                    () -> sistema.atualizarCatequisando("NAO-EXISTE", "83900002222", 13, List.of(), admin));
         }
 
         @Test
         @DisplayName("remove catequisando, que deixa de entrar no sistema")
         void remove() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
 
-            sistema.removerCatequisando("CQS001");
+            sistema.removerCatequisando("CQS001", admin);
 
             assertThrows(CatequisandoNaoEncontradoException.class,
                     () -> sistema.pesquisarCatequisandoPorId("CQS001"));
             assertFalse(sistema.autenticarUsuario("CQS001", "senha123"));
-            sistema.removerTurma("INF-01"); // a turma ficou livre
+            sistema.removerTurma("INF-01", admin); // a turma ficou livre
         }
 
         @Test
         @DisplayName("remover catequisando inexistente lança exceção")
         void removerInexistente() {
             assertThrows(CatequisandoNaoEncontradoException.class,
-                    () -> sistema.removerCatequisando("NAO-EXISTE"));
+                    () -> sistema.removerCatequisando("NAO-EXISTE", admin));
         }
 
         @Test
         @DisplayName("transfere para outra turma")
         void transfere() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
 
-            sistema.transferirCatequisando("CQS001", "CJ-01");
+            sistema.transferirCatequisando("CQS001", "CJ-01", admin);
 
             assertSame(jovem, sistema.pesquisarCatequisandoPorId("CQS001").getTurma());
             assertTrue(sistema.pesquisarCatequisandosPorTurma("INF-01").isEmpty());
@@ -648,20 +648,20 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("não transfere para a mesma turma")
         void naoTransferePraMesmaTurma() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "INF-01"));
+                    () -> sistema.transferirCatequisando("CQS001", "INF-01", admin));
             assertMensagemContem(e, "já está associado");
         }
 
         @Test
         @DisplayName("não transfere sem responsável para turma que exige responsável")
         void naoTransfereSemResponsavel() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", adulto, false));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", adulto, false), admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "INF-01"));
+                    () -> sistema.transferirCatequisando("CQS001", "INF-01", admin));
             assertMensagemContem(e, "exige pelo menos um responsável");
             assertSame(adulto, sistema.pesquisarCatequisandoPorId("CQS001").getTurma());
         }
@@ -669,14 +669,14 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("transferência rejeita IDs em branco, turma ou catequisando inexistentes")
         void transferenciaRejeitaDadosInvalidos() {
-            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true));
+            sistema.cadastrarCatequisando(novoCatequisando("CQS001", infantil, true), admin);
 
-            assertThrows(IllegalArgumentException.class, () -> sistema.transferirCatequisando(" ", "CJ-01"));
-            assertThrows(IllegalArgumentException.class, () -> sistema.transferirCatequisando("CQS001", null));
+            assertThrows(IllegalArgumentException.class, () -> sistema.transferirCatequisando(" ", "CJ-01", admin));
+            assertThrows(IllegalArgumentException.class, () -> sistema.transferirCatequisando("CQS001", null, admin));
             assertThrows(TurmaNaoEncontradaException.class,
-                    () -> sistema.transferirCatequisando("CQS001", "NAO-EXISTE"));
+                    () -> sistema.transferirCatequisando("CQS001", "NAO-EXISTE", admin));
             assertThrows(CatequisandoNaoEncontradoException.class,
-                    () -> sistema.transferirCatequisando("NAO-EXISTE", "CJ-01"));
+                    () -> sistema.transferirCatequisando("NAO-EXISTE", "CJ-01", admin));
         }
     }
 
@@ -694,7 +694,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("responsável novo é cadastrado junto com o catequisando e consegue entrar")
         void cadastraJuntoEEntra() {
             Responsavel paula = novoResponsavel("RESP-PAULA");
-            sistema.cadastrarCatequisando(filho("CQS001", infantil, paula, "Mãe"));
+            sistema.cadastrarCatequisando(filho("CQS001", infantil, paula, "Mãe"), admin);
 
             assertSame(paula, sistema.pesquisarResponsavelPorId("RESP-PAULA"));
             assertSame(paula, sistema.pesquisarUsuarioPorId("RESP-PAULA"));
@@ -709,8 +709,8 @@ class SistemaEvangelizareMapTest {
             Responsavel paula = novoResponsavel("RESP-PAULA");
             Catequisando ana = filho("CQS001", infantil, paula, "Mãe");
             Catequisando caio = filho("CQS002", jovem, paula, "Tia");
-            sistema.cadastrarCatequisando(ana);
-            sistema.cadastrarCatequisando(caio);
+            sistema.cadastrarCatequisando(ana, admin);
+            sistema.cadastrarCatequisando(caio, admin);
 
             assertEquals(List.of(ana, caio), sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA"));
             assertEquals("Mãe", ana.getParentescoDe("RESP-PAULA"));
@@ -722,7 +722,7 @@ class SistemaEvangelizareMapTest {
         void maisDeUmResponsavel() {
             Catequisando ana = filho("CQS001", infantil, novoResponsavel("RESP-PAULA"), "Mãe");
             ana.adicionarResponsavel(novoResponsavel("RESP-JOSE"), "Pai");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
 
             assertEquals(2, ana.getResponsaveis().size());
             assertEquals(List.of(ana), sistema.pesquisarCatequisandosPorResponsavel("RESP-JOSE"));
@@ -731,11 +731,11 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("outro objeto com o ID de um responsável já cadastrado é rejeitado")
         void idDeResponsavelExistenteComOutroObjeto() {
-            sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("RESP-PAULA"), "Mãe"));
+            sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("RESP-PAULA"), "Mãe"), admin);
             Catequisando outro = filho("CQS002", infantil, novoResponsavel("RESP-PAULA"), "Mãe");
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(outro));
+                    () -> sistema.cadastrarCatequisando(outro, admin));
             assertMensagemContem(e, "já pertence a outro usuário");
             assertNull(sistema.pesquisarUsuarioPorId("CQS002"));
         }
@@ -744,9 +744,9 @@ class SistemaEvangelizareMapTest {
         @DisplayName("o ID de um responsável não pode ser o de outro usuário")
         void idDeOutroUsuario() {
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("CAT001"), "Mãe")));
+                    () -> sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("CAT001"), "Mãe"), admin));
             assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(filho("CQS002", infantil, novoResponsavel("ADM001"), "Mãe")));
+                    () -> sistema.cadastrarCatequisando(filho("CQS002", infantil, novoResponsavel("ADM001"), "Mãe"), admin));
 
             assertNull(sistema.pesquisarUsuarioPorId("CQS001"));
             assertSame(maria, sistema.pesquisarUsuarioPorId("CAT001"), "o usuário original não pode ser afetado");
@@ -759,13 +759,13 @@ class SistemaEvangelizareMapTest {
             Responsavel menor = new Responsavel("RESP-MENOR", "Menor", "83977770000", 17, "senha123");
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequisando(filho("CQS001", infantil, menor, "Irmão")));
+                    () -> sistema.cadastrarCatequisando(filho("CQS001", infantil, menor, "Irmão"), admin));
             assertMensagemContem(e, "maior de idade");
             assertNull(sistema.pesquisarUsuarioPorId("CQS001"));
             assertNull(sistema.pesquisarUsuarioPorId("RESP-MENOR"));
 
             Responsavel dezoito = new Responsavel("RESP-18", "Dezoito", "83977770000", 18, "senha123");
-            assertDoesNotThrow(() -> sistema.cadastrarCatequisando(filho("CQS002", infantil, dezoito, "Irmã")));
+            assertDoesNotThrow(() -> sistema.cadastrarCatequisando(filho("CQS002", infantil, dezoito, "Irmã"), admin));
         }
 
         @Test
@@ -774,7 +774,7 @@ class SistemaEvangelizareMapTest {
             Turma fantasma = new Turma("FANTASMA", TipoTurma.CATEQUESE, pedro);
 
             assertThrows(TurmaNaoEncontradaException.class, () -> sistema.cadastrarCatequisando(
-                    filho("CQS001", fantasma, novoResponsavel("RESP-PAULA"), "Mãe")));
+                    filho("CQS001", fantasma, novoResponsavel("RESP-PAULA"), "Mãe"), admin));
 
             assertThrows(ResponsavelNaoEncontradoException.class,
                     () -> sistema.pesquisarResponsavelPorId("RESP-PAULA"));
@@ -785,7 +785,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("pesquisa por ID ignora espaços; inexistente ou nulo lança exceção")
         void pesquisa() {
             Responsavel paula = novoResponsavel("RESP-PAULA");
-            sistema.cadastrarCatequisando(filho("CQS001", infantil, paula, "Mãe"));
+            sistema.cadastrarCatequisando(filho("CQS001", infantil, paula, "Mãe"), admin);
 
             assertSame(paula, sistema.pesquisarResponsavelPorId("  RESP-PAULA "));
             assertThrows(ResponsavelNaoEncontradoException.class, () -> sistema.pesquisarResponsavelPorId("NAO-EXISTE"));
@@ -804,9 +804,9 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("remover o catequisando não remove a conta do responsável")
         void removerCatequisandoMantemResponsavel() {
-            sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("RESP-PAULA"), "Mãe"));
+            sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("RESP-PAULA"), "Mãe"), admin);
 
-            sistema.removerCatequisando("CQS001");
+            sistema.removerCatequisando("CQS001", admin);
 
             assertTrue(sistema.autenticarUsuario("RESP-PAULA", "senha123"));
             assertTrue(sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA").isEmpty());
@@ -815,7 +815,7 @@ class SistemaEvangelizareMapTest {
         @Test
         @DisplayName("em Crisma Adulto o responsável é opcional, mas se informado também é cadastrado")
         void adultoComResponsavelOpcional() {
-            sistema.cadastrarCatequisando(filho("CQS001", adulto, novoResponsavel("RESP-PAULA"), "Mãe"));
+            sistema.cadastrarCatequisando(filho("CQS001", adulto, novoResponsavel("RESP-PAULA"), "Mãe"), admin);
 
             assertTrue(sistema.autenticarUsuario("RESP-PAULA", "senha123"));
         }
@@ -825,11 +825,11 @@ class SistemaEvangelizareMapTest {
         void atualizaResponsaveis() {
             Responsavel paula = novoResponsavel("RESP-PAULA");
             Catequisando ana = filho("CQS001", infantil, paula, "Mãe");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
             Responsavel jose = novoResponsavel("RESP-JOSE");
 
             sistema.atualizarCatequisando("CQS001", "83900002222", 13,
-                    List.of(new VinculoResponsavel(paula, "Mãe"), new VinculoResponsavel(jose, "Pai")));
+                    List.of(new VinculoResponsavel(paula, "Mãe"), new VinculoResponsavel(jose, "Pai")), admin);
 
             assertEquals(2, ana.getResponsaveis().size());
             assertSame(jose, sistema.pesquisarResponsavelPorId("RESP-JOSE"));
@@ -841,12 +841,12 @@ class SistemaEvangelizareMapTest {
         void atualizaComRepetido() {
             Responsavel paula = novoResponsavel("RESP-PAULA");
             Catequisando ana = filho("CQS001", infantil, paula, "Mãe");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
             String telefoneAntes = ana.getTelefone();
             Responsavel jose = novoResponsavel("RESP-JOSE");
 
             assertThrows(IllegalArgumentException.class, () -> sistema.atualizarCatequisando("CQS001", "83900002222", 13,
-                    List.of(new VinculoResponsavel(jose, "Pai"), new VinculoResponsavel(jose, "Tio"))));
+                    List.of(new VinculoResponsavel(jose, "Pai"), new VinculoResponsavel(jose, "Tio")), admin));
 
             assertEquals(telefoneAntes, ana.getTelefone());
             assertEquals(List.of(paula), ana.getResponsaveis());
@@ -860,11 +860,11 @@ class SistemaEvangelizareMapTest {
         void atualizaComMenorDeIdade() {
             Responsavel paula = novoResponsavel("RESP-PAULA");
             Catequisando ana = filho("CQS001", infantil, paula, "Mãe");
-            sistema.cadastrarCatequisando(ana);
+            sistema.cadastrarCatequisando(ana, admin);
             Responsavel menor = new Responsavel("RESP-MENOR", "Menor", "83977770000", 15, "senha123");
 
             assertThrows(IllegalArgumentException.class, () -> sistema.atualizarCatequisando("CQS001", "83900002222", 13,
-                    List.of(new VinculoResponsavel(menor, "Irmão"))));
+                    List.of(new VinculoResponsavel(menor, "Irmão")), admin));
 
             assertEquals(List.of(paula), ana.getResponsaveis());
             assertNull(sistema.pesquisarUsuarioPorId("RESP-MENOR"));
@@ -912,7 +912,7 @@ class SistemaEvangelizareMapTest {
         @DisplayName("catequisando não publica notícias")
         void catequisandoNaoPublica() {
             Catequisando c = novoCatequisando("CQS001", infantil, true);
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                     () -> sistema.cadastrarNoticia(novaNoticia("N1", c, infantil), c));
@@ -1018,7 +1018,7 @@ class SistemaEvangelizareMapTest {
             @BeforeEach
             void publicaNoticias() {
                 alunoInfantil = novoCatequisando("CQS001", infantil, true);
-                sistema.cadastrarCatequisando(alunoInfantil);
+                sistema.cadastrarCatequisando(alunoInfantil, admin);
 
                 sistema.cadastrarNoticia(novaNoticia("GERAL", admin, null), admin);
                 sistema.cadastrarNoticia(novaNoticia("INF", maria, infantil), maria);
@@ -1047,7 +1047,7 @@ class SistemaEvangelizareMapTest {
             @Test
             @DisplayName("depois de transferido, passa a ver as notícias da nova turma")
             void transferidoVeNovaTurma() {
-                sistema.transferirCatequisando("CQS001", "CJ-01");
+                sistema.transferirCatequisando("CQS001", "CJ-01", admin);
 
                 assertEquals(Set.of("GERAL", "JOV"), ids(sistema.pesquisarNoticiasDisponiveisPara(alunoInfantil)));
             }

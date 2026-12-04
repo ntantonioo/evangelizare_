@@ -21,6 +21,11 @@ import model.*;
  */
 class PersistenciaAguardandoTurmaTest {
 
+    // O serviço exige que o operador seja o usuário cadastrado (a instância carregada do banco).
+    private static Usuario admin(PersistenciaTest.Programa p) {
+        return p.sistema.pesquisarUsuarioPorId("ADM001");
+    }
+
     static {
         // Deixa o hash de senha rápido nos testes (só afeta esta execução).
         System.setProperty("evangelizare.hash.iteracoes", "1000");
@@ -44,11 +49,11 @@ class PersistenciaAguardandoTurmaTest {
 
         Catequista maria = new Catequista("CAT001", "Maria Souza", "83988880000", 40, "senha123", "2015");
         Catequista rosa = new Catequista("CAT003", "Rosa Lima", "83988880002", 50, "senha123", "2010");
-        p.sistema.cadastrarCatequista(maria);
-        p.sistema.cadastrarCatequista(rosa);
+        p.sistema.cadastrarCatequista(maria, admin);
+        p.sistema.cadastrarCatequista(rosa, admin);
 
-        p.sistema.cadastrarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, maria));
-        p.sistema.cadastrarTurma(new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa));
+        p.sistema.cadastrarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, maria), admin);
+        p.sistema.cadastrarTurma(new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa), admin);
 
         return admin;
     }
@@ -69,7 +74,7 @@ class PersistenciaAguardandoTurmaTest {
     void campoDaTurmaVazio() throws SQLException {
         try (PersistenciaTest.Programa p = abrir()) {
             cenario(p);
-            p.sistema.cadastrarCatequisando(familiaDeAna());
+            p.sistema.cadastrarCatequisando(familiaDeAna(), admin(p));
         }
 
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + arquivo());
@@ -87,7 +92,7 @@ class PersistenciaAguardandoTurmaTest {
     void sobreviveAReiniciar() {
         try (PersistenciaTest.Programa p = abrir()) {
             cenario(p);
-            p.sistema.cadastrarCatequisando(familiaDeAna());
+            p.sistema.cadastrarCatequisando(familiaDeAna(), admin(p));
         }
 
         try (PersistenciaTest.Programa p = abrir()) {
@@ -111,9 +116,9 @@ class PersistenciaAguardandoTurmaTest {
         try (PersistenciaTest.Programa p = abrir()) {
             Administrador admin = cenario(p);
             p.sistema.cadastrarCatequisando(
-                    new Catequisando("CQS002", "Dani Alves", "83966660002", 30, "ZZZZ-0000", null));
+                    new Catequisando("CQS002", "Dani Alves", "83966660002", 30, "ZZZZ-0000", null), admin);
 
-            p.sistema.transferirCatequisando("CQS002", "CA-01");
+            p.sistema.transferirCatequisando("CQS002", "CA-01", admin);
             p.sistema.redefinirSenha("CQS002", "NOVO-1234", admin);
         }
 
@@ -128,8 +133,8 @@ class PersistenciaAguardandoTurmaTest {
     void remocaoPersiste() {
         try (PersistenciaTest.Programa p = abrir()) {
             cenario(p);
-            p.sistema.cadastrarCatequisando(familiaDeAna());
-            p.sistema.removerCatequisando("CQS001");
+            p.sistema.cadastrarCatequisando(familiaDeAna(), admin(p));
+            p.sistema.removerCatequisando("CQS001", admin(p));
         }
 
         try (PersistenciaTest.Programa p = abrir()) {
@@ -143,7 +148,7 @@ class PersistenciaAguardandoTurmaTest {
     void consultaNaoGrava() {
         try (PersistenciaTest.Programa p = abrir()) {
             cenario(p);
-            p.sistema.cadastrarCatequisando(familiaDeAna());
+            p.sistema.cadastrarCatequisando(familiaDeAna(), admin(p));
 
             // registrar a criança e a mãe grava duas linhas de usuário e uma de vínculo
             assertEquals(3, p.repositorio.linhasAlteradasNaUltimaSincronizacao());

@@ -63,16 +63,16 @@ class SistemaEvangelizareMapAcessoTest {
         Catequista maria = new Catequista("CAT001", "Maria Souza", "83988880000", 40, "senha123", "2015");
         Catequista joao = new Catequista("CAT002", "João Pereira", "83988880001", 35, "senha123", "2019");
         Catequista rosa = new Catequista("CAT003", "Rosa Lima", "83988880002", 50, "senha123", "2010");
-        sistema.cadastrarCatequista(maria);
-        sistema.cadastrarCatequista(joao);
-        sistema.cadastrarCatequista(rosa);
+        sistema.cadastrarCatequista(maria, admin);
+        sistema.cadastrarCatequista(joao, admin);
+        sistema.cadastrarCatequista(rosa, admin);
 
         infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
         jovem = new Turma("CJ-01", TipoTurma.CRISMA_JOVEM, joao);
         adulto = new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa);
-        sistema.cadastrarTurma(infantil);
-        sistema.cadastrarTurma(jovem);
-        sistema.cadastrarTurma(adulto);
+        sistema.cadastrarTurma(infantil, admin);
+        sistema.cadastrarTurma(jovem, admin);
+        sistema.cadastrarTurma(adulto, admin);
 
         Responsavel paula = new Responsavel("RESP-PAULA", "Paula Lima", "83977770000", 40, "senha123");
         Catequisando ana = new Catequisando("CQS001", "Ana Clara", "83966660000", 9, "senha123", infantil);
@@ -80,9 +80,9 @@ class SistemaEvangelizareMapAcessoTest {
         Catequisando caio = new Catequisando("CQS002", "Caio Souza", "83966660001", 15, "senha123", jovem);
         caio.adicionarResponsavel(paula, "Tia");
         Catequisando dani = new Catequisando("CQS003", "Dani Alves", "83966660002", 30, "senha123", adulto);
-        sistema.cadastrarCatequisando(ana);
-        sistema.cadastrarCatequisando(caio);
-        sistema.cadastrarCatequisando(dani);
+        sistema.cadastrarCatequisando(ana, admin);
+        sistema.cadastrarCatequisando(caio, admin);
+        sistema.cadastrarCatequisando(dani, admin);
     }
 
     private static Catequista catequistaComLogin(String id, String login, String nome, String senha) {
@@ -103,7 +103,7 @@ class SistemaEvangelizareMapAcessoTest {
         @Test
         @DisplayName("entra pelo login, sem diferenciar maiúsculas, e não pelo ID interno")
         void entraPeloLogin() {
-            sistema.cadastrarCatequista(catequistaComLogin("3f2a9c1e-id-interno", "lucia.reis", "Lúcia Reis", "K7M2-9QXA"));
+            sistema.cadastrarCatequista(catequistaComLogin("3f2a9c1e-id-interno", "lucia.reis", "Lúcia Reis", "K7M2-9QXA"), admin);
 
             assertTrue(sistema.autenticarUsuario("lucia.reis", "K7M2-9QXA"));
             assertTrue(sistema.autenticarUsuario("Lucia.Reis", "K7M2-9QXA"));
@@ -123,7 +123,7 @@ class SistemaEvangelizareMapAcessoTest {
         void loginInvalido() {
             for (String invalido : List.of("ab", "com espaço", "acentuação", "a/b/c", "x".repeat(41), "")) {
                 IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                        () -> sistema.cadastrarCatequista(catequistaComLogin("ID-" + invalido.hashCode(), invalido, "Nome", "senha123")),
+                        () -> sistema.cadastrarCatequista(catequistaComLogin("ID-" + invalido.hashCode(), invalido, "Nome", "senha123"), admin),
                         "login: \"" + invalido + "\"");
                 assertTrue(e.getMessage().contains("nome de usuário") || e.getMessage().contains("ID"), e.getMessage());
             }
@@ -134,10 +134,10 @@ class SistemaEvangelizareMapAcessoTest {
         @Test
         @DisplayName("rejeita login repetido, mesmo com letras diferentes, e o primeiro usuário continua intacto")
         void loginRepetido() {
-            sistema.cadastrarCatequista(catequistaComLogin("ID-A", "lucia.reis", "Lúcia Reis", "K7M2-9QXA"));
+            sistema.cadastrarCatequista(catequistaComLogin("ID-A", "lucia.reis", "Lúcia Reis", "K7M2-9QXA"), admin);
 
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                    () -> sistema.cadastrarCatequista(catequistaComLogin("ID-B", "LUCIA.REIS", "Outra Lúcia", "ZZZZ-2222")));
+                    () -> sistema.cadastrarCatequista(catequistaComLogin("ID-B", "LUCIA.REIS", "Outra Lúcia", "ZZZZ-2222"), admin));
             assertMensagemContem(e, "nome de usuário");
 
             assertNull(sistema.pesquisarUsuarioPorId("ID-B"));
@@ -157,10 +157,10 @@ class SistemaEvangelizareMapAcessoTest {
         void sugerirLogin() {
             assertEquals("joana.silva", sistema.sugerirLogin("Joana da Silva"));
 
-            sistema.cadastrarCatequista(catequistaComLogin("ID-1", "joana.silva", "Joana da Silva", "K7M2-9QXA"));
+            sistema.cadastrarCatequista(catequistaComLogin("ID-1", "joana.silva", "Joana da Silva", "K7M2-9QXA"), admin);
             assertEquals("joana.silva2", sistema.sugerirLogin("Joana da Silva"));
 
-            sistema.cadastrarCatequista(catequistaComLogin("ID-2", "joana.silva2", "Joana Silva", "K7M2-9QXB"));
+            sistema.cadastrarCatequista(catequistaComLogin("ID-2", "joana.silva2", "Joana Silva", "K7M2-9QXB"), admin);
             assertEquals("joana.silva3", sistema.sugerirLogin("JOANA SILVA"));
 
             assertEquals("usuario", sistema.sugerirLogin("   "));
@@ -184,7 +184,7 @@ class SistemaEvangelizareMapAcessoTest {
     class Codigo {
 
         private void cadastrarLucia() {
-            sistema.cadastrarCatequista(catequistaComLogin("ID-L", "lucia.reis", "Lúcia Reis", "K7M2-9QXA"));
+            sistema.cadastrarCatequista(catequistaComLogin("ID-L", "lucia.reis", "Lúcia Reis", "K7M2-9QXA"), admin);
         }
 
         @Test
@@ -285,7 +285,7 @@ class SistemaEvangelizareMapAcessoTest {
             c.adicionarResponsavel(responsavel("R-A", "mae.silva", "Mãe Silva"), "Mãe");
             c.adicionarResponsavel(responsavel("R-B", "MAE.SILVA", "Mãe Silva"), "Tia");
 
-            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c));
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
             assertMensagemContem(e, "repete");
 
             assertNull(sistema.pesquisarUsuarioPorId("CQS100"));
@@ -299,7 +299,7 @@ class SistemaEvangelizareMapAcessoTest {
             Catequisando c = crianca("CQS101", "ana.lima");
             c.adicionarResponsavel(responsavel("R-C", "Ana.Lima", "Ana Lima"), "Mãe");
 
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
 
             assertNull(sistema.pesquisarUsuarioPorId("CQS101"));
             assertNull(sistema.pesquisarUsuarioPorId("R-C"));
@@ -312,7 +312,7 @@ class SistemaEvangelizareMapAcessoTest {
             c.adicionarResponsavel(responsavel("R-D", "pai.um", "Pai Um"), "Pai");
             c.adicionarResponsavel(responsavel("r-d", "pai.dois", "Pai Dois"), "Tio");
 
-            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c));
+            assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
             assertNull(sistema.pesquisarUsuarioPorId("R-D"));
         }
 
@@ -323,7 +323,7 @@ class SistemaEvangelizareMapAcessoTest {
             c.adicionarResponsavel(responsavel("R-E", "mae.lima", "Mãe Lima"), "Mãe");
             c.adicionarResponsavel(responsavel("R-F", "pai.lima", "Pai Lima"), "Pai");
 
-            sistema.cadastrarCatequisando(c);
+            sistema.cadastrarCatequisando(c, admin);
 
             assertTrue(sistema.autenticarUsuario("mae.lima", "K7M2-9QXA"));
             assertTrue(sistema.autenticarUsuario("pai.lima", "K7M2-9QXA"));
@@ -357,7 +357,7 @@ class SistemaEvangelizareMapAcessoTest {
         @Test
         @DisplayName("quando a criança passa para a Crisma Jovem, ganha acesso com um novo código")
         void criancaCresce() {
-            sistema.transferirCatequisando("CQS001", "CJ-01");
+            sistema.transferirCatequisando("CQS001", "CJ-01", admin);
             sistema.redefinirSenha("CQS001", "CODE-2222", admin);
 
             assertTrue(sistema.autenticarUsuario("CQS001", "CODE-2222"));
@@ -369,7 +369,7 @@ class SistemaEvangelizareMapAcessoTest {
         void perdeAcesso() {
             assertTrue(sistema.autenticarUsuario("CQS002", "senha123"));
 
-            sistema.transferirCatequisando("CQS002", "INF-01");
+            sistema.transferirCatequisando("CQS002", "INF-01", admin);
 
             assertFalse(sistema.autenticarUsuario("CQS002", "senha123"));
         }
