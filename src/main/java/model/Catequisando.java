@@ -54,7 +54,7 @@ public class Catequisando extends Usuario{
         return turma;
     }
 
-    // Registrado, mas ainda sem turma definida.
+    /** Registrado, mas ainda sem turma definida. */
     public boolean isAguardandoTurma() {
         return turma == null;
     }
@@ -149,7 +149,7 @@ public class Catequisando extends Usuario{
         return contem(vinculos, idResponsavel);
     }
 
-    // Parentesco com o responsável informado, ou null se não for responsável dele
+    /** Parentesco com o responsável informado, ou null se não for responsável dele. */
     public String getParentescoDe(String idResponsavel) {
         for (VinculoResponsavel vinculo : vinculos) {
             if (vinculo.getResponsavel().getId().equals(idResponsavel)) {
