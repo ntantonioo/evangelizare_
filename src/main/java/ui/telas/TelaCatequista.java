@@ -154,7 +154,7 @@ public class TelaCatequista {
 
         Catequista catequista = seletor.buscarEEscolher(
                 "catequista",
-                Seletor.buscaCatequistas(sistema),
+                Seletor.buscaCatequistas(sistema, operador),
                 c -> c.getNome() + " | " + c.getTelefone() + " | usuário: " + c.getLogin()
         );
 
@@ -202,7 +202,7 @@ public class TelaCatequista {
 
         Catequista catequista = seletor.buscarEEscolher(
                 "catequista",
-                Seletor.buscaCatequistas(sistema),
+                Seletor.buscaCatequistas(sistema, operador),
                 c -> c.getNome() + " | " + c.getTelefone()
         );
 
@@ -211,7 +211,7 @@ public class TelaCatequista {
             return;
         }
 
-        Turma novaTurma = seletor.escolherTurma(sistema, "Turma de destino");
+        Turma novaTurma = seletor.escolherTurma(sistema, "Turma de destino", operador);
 
         if (novaTurma == null) {
             System.out.println("Transferência cancelada.");
@@ -241,7 +241,7 @@ public class TelaCatequista {
         System.out.println("\n========== COORDENAÇÃO ==========");
         System.out.println("Coordenador é o catequista que também tem as permissões de administrador.");
 
-        List<Catequista> coordenadores = sistema.pesquisarCatequistaPorNome("").stream()
+        List<Catequista> coordenadores = sistema.pesquisarCatequistaPorNome("", administrador).stream()
                 .filter(Catequista::isCoordenador)
                 .collect(Collectors.toList());
 
@@ -255,7 +255,7 @@ public class TelaCatequista {
 
         Catequista catequista = seletor.buscarEEscolher(
                 "catequista",
-                Seletor.buscaCatequistas(sistema),
+                Seletor.buscaCatequistas(sistema, administrador),
                 c -> c.getNome() + " | " + c.getTelefone()
                         + (c.isCoordenador() ? " | COORDENADOR" : "")
         );

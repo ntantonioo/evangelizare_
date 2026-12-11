@@ -77,7 +77,7 @@ public class TelaSenha {
 
         Usuario usuario = seletor.buscarEEscolher(
                 "usuário",
-                Seletor.buscaUsuarios(sistema),
+                Seletor.buscaUsuarios(sistema, administrador),
                 u -> u.getNome() + " | " + perfil(u) + " | usuário: " + u.getLogin()
         );
 

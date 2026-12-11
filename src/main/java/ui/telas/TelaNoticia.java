@@ -92,7 +92,7 @@ public class TelaNoticia {
 
         for (TipoNoticia tipo : TipoNoticia.values()) {
             try {
-                List<Noticia> noticias = sistema.pesquisarNoticiaPorTipo(tipo);
+                List<Noticia> noticias = sistema.pesquisarNoticiaPorTipo(tipo, usuarioLogado);
 
                 for (Noticia noticia : noticias) {
                     System.out.println(noticia);
@@ -159,7 +159,7 @@ public class TelaNoticia {
                     String idTurma = console.lerTexto();
 
                     List<Turma> turmas =
-                            sistema.pesquisarTurmaPorId(idTurma);
+                            sistema.pesquisarTurmaPorId(idTurma, usuarioLogado);
 
                     if (turmas.isEmpty()) {
                         System.out.println("Turma não encontrada.");
@@ -176,7 +176,7 @@ public class TelaNoticia {
                 // O catequista só pode escolher uma de suas próprias turmas.
             } else if (usuarioLogado instanceof Catequista catequista) {
                 List<Turma> turmas =
-                        sistema.pesquisarTurmaPorCatequista(catequista.getId());
+                        sistema.pesquisarTurmaPorCatequista(catequista.getId(), usuarioLogado);
 
                 if (turmas.isEmpty()) {
                     System.out.println(
@@ -257,7 +257,7 @@ public class TelaNoticia {
 
         try {
             // Verifica se a notícia existe antes de removê-la.
-            Noticia noticia = sistema.pesquisarNoticiaPorId(idNoticia);
+            Noticia noticia = sistema.pesquisarNoticiaPorId(idNoticia, usuarioLogado);
 
             System.out.println("\nNotícia selecionada:");
             System.out.println(noticia);

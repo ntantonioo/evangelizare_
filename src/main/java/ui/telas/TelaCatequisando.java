@@ -42,7 +42,7 @@ public class TelaCatequisando {
             }
 
             List<Catequisando> catequisandos =
-                    sistema.pesquisarCatequisandosPorTurma(turma.getIdTurma());
+                    sistema.pesquisarCatequisandosPorTurma(turma.getIdTurma(), operador);
 
             if (catequisandos.isEmpty()) {
                 System.out.println("Nenhum catequisando cadastrado nesta turma.");
@@ -187,7 +187,7 @@ public class TelaCatequisando {
 
             Map<String, String> codigosDosNovos = new LinkedHashMap<>();
             List<VinculoResponsavel> vinculos =
-                    lerResponsaveis(exigeResponsavel, codigosDosNovos, loginsReservados);
+                    lerResponsaveis(operador, exigeResponsavel, codigosDosNovos, loginsReservados);
 
             for (VinculoResponsavel vinculo : vinculos) {
                 novo.adicionarResponsavel(vinculo.getResponsavel(), vinculo.getParentesco());
@@ -260,7 +260,7 @@ public class TelaCatequisando {
 
             Map<String, String> codigosDosNovos = new LinkedHashMap<>();
             List<VinculoResponsavel> vinculos =
-                    lerResponsaveis(exigeResponsavel, codigosDosNovos, new HashSet<>());
+                    lerResponsaveis(operador, exigeResponsavel, codigosDosNovos, new HashSet<>());
 
             if (vinculos.isEmpty() && exigeResponsavel) {
                 System.out.println("Esta turma exige pelo menos um responsável.");
@@ -331,7 +331,7 @@ public class TelaCatequisando {
 
         Catequisando catequisando = seletor.buscarEEscolher(
                 "catequisando",
-                Seletor.buscaCatequisandos(sistema),
+                Seletor.buscaCatequisandos(sistema, operador),
                 TelaCatequisando::descricao
         );
 
@@ -347,14 +347,14 @@ public class TelaCatequisando {
     public void definirTurma(Usuario operador) {
         System.out.println("\n========== DEFINIR TURMA DE QUEM AGUARDA ==========");
 
-        if (sistema.pesquisarCatequisandosAguardandoTurma().isEmpty()) {
+        if (sistema.pesquisarCatequisandosAguardandoTurma(operador).isEmpty()) {
             System.out.println("Nenhum catequisando aguardando turma.");
             return;
         }
 
         Catequisando catequisando = seletor.buscarEEscolher(
                 "catequisando",
-                Seletor.buscaCatequisandosAguardando(sistema),
+                Seletor.buscaCatequisandosAguardando(sistema, operador),
                 TelaCatequisando::descricao
         );
 
@@ -366,10 +366,10 @@ public class TelaCatequisando {
         mudarTurma(operador, catequisando, "Definição");
     }
 
-    public void consultarAguardandoTurma() {
+    public void consultarAguardandoTurma(Usuario operador) {
         System.out.println("\n========== CATEQUISANDOS AGUARDANDO TURMA ==========");
 
-        List<Catequisando> aguardando = sistema.pesquisarCatequisandosAguardandoTurma();
+        List<Catequisando> aguardando = sistema.pesquisarCatequisandosAguardandoTurma(operador);
 
         if (aguardando.isEmpty()) {
             System.out.println("Nenhum catequisando aguardando turma.");
@@ -384,7 +384,7 @@ public class TelaCatequisando {
     }
 
     private void mudarTurma(Usuario operador, Catequisando catequisando, String titulo) {
-        Turma novaTurma = seletor.escolherTurma(sistema, "Turma de destino");
+        Turma novaTurma = seletor.escolherTurma(sistema, "Turma de destino", operador);
 
         if (novaTurma == null) {
             System.out.println(titulo + " cancelada.");
@@ -448,10 +448,10 @@ public class TelaCatequisando {
 
     private Turma escolherTurmaDoOperador(Usuario operador) {
         if (operador.ehAdministrador()) {
-            return seletor.escolherTurma(sistema, "Turmas");
+            return seletor.escolherTurma(sistema, "Turmas", operador);
         }
 
-        List<Turma> turmas = sistema.pesquisarTurmaPorCatequista(operador.getId());
+        List<Turma> turmas = sistema.pesquisarTurmaPorCatequista(operador.getId(), operador);
 
         if (turmas.isEmpty()) {
             System.out.println("Você não possui turmas cadastradas.");
@@ -470,7 +470,7 @@ public class TelaCatequisando {
         if (operador.ehAdministrador()) {
             return seletor.buscarEEscolher(
                     "catequisando",
-                    Seletor.buscaCatequisandos(sistema),
+                    Seletor.buscaCatequisandos(sistema, operador),
                     TelaCatequisando::descricao
             );
         }
@@ -482,7 +482,7 @@ public class TelaCatequisando {
         }
 
         List<Catequisando> catequisandos =
-                sistema.pesquisarCatequisandosPorTurma(turma.getIdTurma());
+                sistema.pesquisarCatequisandosPorTurma(turma.getIdTurma(), operador);
 
         if (catequisandos.isEmpty()) {
             System.out.println("Esta turma não possui catequisandos.");
@@ -507,6 +507,7 @@ public class TelaCatequisando {
     // existe (escolhida pelo nome) ou uma conta nova, cadastrada junto. Os códigos
     // de primeiro acesso dos novos ficam em "codigosDosNovos" (ID -> código).
     private List<VinculoResponsavel> lerResponsaveis(
+            Usuario operador,
             boolean obrigatorio,
             Map<String, String> codigosDosNovos,
             Set<String> loginsReservados) {
@@ -531,7 +532,7 @@ public class TelaCatequisando {
             Responsavel responsavel = null;
 
             if (opcao == 1) {
-                responsavel = escolherResponsavelExistente();
+                responsavel = escolherResponsavelExistente(operador);
             } else if (opcao == 2) {
                 responsavel = lerNovoResponsavel(codigosDosNovos, loginsReservados);
             } else {
@@ -570,10 +571,10 @@ public class TelaCatequisando {
         }
     }
 
-    private Responsavel escolherResponsavelExistente() {
+    private Responsavel escolherResponsavelExistente(Usuario operador) {
         Responsavel responsavel = seletor.buscarEEscolher(
                 "responsável",
-                Seletor.buscaResponsaveis(sistema),
+                Seletor.buscaResponsaveis(sistema, operador),
                 r -> r.getNome() + " | " + r.getTelefone() + " | usuário: " + r.getLogin()
         );
 

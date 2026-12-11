@@ -56,7 +56,7 @@ public class TelaTurma {
         System.out.print("Digite o ID da turma: ");
         String idTurma = console.lerTexto().trim();
 
-        Catequista primeiroCatequista = escolherCatequista("primeiro catequista");
+        Catequista primeiroCatequista = escolherCatequista("primeiro catequista", operador);
 
         if (primeiroCatequista == null) {
             System.out.println("Cadastro cancelado.");
@@ -82,7 +82,7 @@ public class TelaTurma {
                 }
 
                 if (resposta.equalsIgnoreCase("S")) {
-                    Catequista segundoCatequista = escolherCatequista("segundo catequista");
+                    Catequista segundoCatequista = escolherCatequista("segundo catequista", operador);
 
                     if (segundoCatequista != null) {
                         turma.adicionarCatequista(segundoCatequista);
@@ -126,7 +126,7 @@ public class TelaTurma {
         List<Turma> turmasEncontradas;
 
         try {
-            turmasEncontradas = sistema.pesquisarTurmaPorId(idTurma);
+            turmasEncontradas = sistema.pesquisarTurmaPorId(idTurma, operador);
 
         } catch (TurmaNaoEncontradaException e) {
             System.out.println(e.getMessage());
@@ -208,7 +208,7 @@ public class TelaTurma {
                     break;
 
                 case "2":
-                    Catequista primeiroCatequista = escolherCatequista("primeiro catequista");
+                    Catequista primeiroCatequista = escolherCatequista("primeiro catequista", operador);
 
                     if (primeiroCatequista == null) {
                         System.out.println("Edição cancelada.");
@@ -239,7 +239,7 @@ public class TelaTurma {
                 }
 
                 if (resposta.equalsIgnoreCase("S")) {
-                    Catequista segundoCatequista = escolherCatequista("segundo catequista");
+                    Catequista segundoCatequista = escolherCatequista("segundo catequista", operador);
 
                     if (segundoCatequista != null) {
                         turmaAtualizada.adicionarCatequista(segundoCatequista);
@@ -275,10 +275,10 @@ public class TelaTurma {
     }
 
     // Escolhe um catequista pelo nome, em vez de digitar o ID dele.
-    private Catequista escolherCatequista(String titulo) {
+    private Catequista escolherCatequista(String titulo, Usuario operador) {
         return seletor.buscarEEscolher(
                 titulo,
-                Seletor.buscaCatequistas(sistema),
+                Seletor.buscaCatequistas(sistema, operador),
                 c -> c.getNome() + " | " + c.getTelefone()
         );
     }
@@ -296,14 +296,14 @@ public class TelaTurma {
 
         try {
             if (opcao == 1) {
-                Turma turma = seletor.escolherTurma(sistema, "Turma");
+                Turma turma = seletor.escolherTurma(sistema, "Turma", administrador);
 
                 if (turma != null) {
                     exibirResumo(sistema.resumirTurma(turma.getIdTurma(), administrador));
                 }
 
             } else if (opcao == 2) {
-                List<Turma> turmas = Seletor.todasAsTurmas(sistema);
+                List<Turma> turmas = Seletor.todasAsTurmas(sistema, administrador);
 
                 if (turmas.isEmpty()) {
                     System.out.println("Nenhuma turma cadastrada.");
@@ -313,7 +313,7 @@ public class TelaTurma {
                     exibirResumo(sistema.resumirTurma(turma.getIdTurma(), administrador));
                 }
 
-                exibirAguardandoTurma();
+                exibirAguardandoTurma(administrador);
 
             } else if (opcao != 0) {
                 System.out.println("Opção inválida.");
@@ -370,8 +370,8 @@ public class TelaTurma {
     }
 
     // Quem foi registrado, mas ainda não tem turma, aparece à parte, no fim da visão geral.
-    private void exibirAguardandoTurma() {
-        List<Catequisando> aguardando = sistema.pesquisarCatequisandosAguardandoTurma();
+    private void exibirAguardandoTurma(Usuario administrador) {
+        List<Catequisando> aguardando = sistema.pesquisarCatequisandosAguardandoTurma(administrador);
 
         if (aguardando.isEmpty()) {
             return;

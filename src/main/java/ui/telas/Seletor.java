@@ -87,12 +87,12 @@ class Seletor {
         }
     }
 
-    static List<Turma> todasAsTurmas(SistemaEvangelizare sistema) {
+    static List<Turma> todasAsTurmas(SistemaEvangelizare sistema, Usuario operador) {
         List<Turma> turmas = new ArrayList<>();
 
         for (TipoTurma tipo : TipoTurma.values()) {
             try {
-                turmas.addAll(sistema.pesquisarTurmaPorTipo(tipo.name()));
+                turmas.addAll(sistema.pesquisarTurmaPorTipo(tipo.name(), operador));
             } catch (TurmaNaoEncontradaException e) {
                 // não há turmas deste tipo
             }
@@ -103,10 +103,10 @@ class Seletor {
         return turmas;
     }
 
-    Turma escolherTurma(SistemaEvangelizare sistema, String titulo) {
+    Turma escolherTurma(SistemaEvangelizare sistema, String titulo, Usuario operador) {
         return escolher(
                 titulo,
-                todasAsTurmas(sistema),
+                todasAsTurmas(sistema, operador),
                 t -> t.getIdTurma() + " | " + t.getTipoTurma()
         );
     }
@@ -126,33 +126,38 @@ class Seletor {
         };
     }
 
-    static Function<String, List<Catequista>> buscaCatequistas(SistemaEvangelizare sistema) {
+    static Function<String, List<Catequista>> buscaCatequistas(
+            SistemaEvangelizare sistema, Usuario operador) {
         return porNomeOuTelefone(
-                () -> sistema.pesquisarCatequistaPorNome(""),
+                () -> sistema.pesquisarCatequistaPorNome("", operador),
                 Catequista::getNome, Catequista::getTelefone);
     }
 
-    static Function<String, List<Catequisando>> buscaCatequisandos(SistemaEvangelizare sistema) {
+    static Function<String, List<Catequisando>> buscaCatequisandos(
+            SistemaEvangelizare sistema, Usuario operador) {
         return porNomeOuTelefone(
-                () -> sistema.pesquisarCatequisandoPorNome(""),
+                () -> sistema.pesquisarCatequisandoPorNome("", operador),
                 Catequisando::getNome, Catequisando::getTelefone);
     }
 
-    static Function<String, List<Catequisando>> buscaCatequisandosAguardando(SistemaEvangelizare sistema) {
+    static Function<String, List<Catequisando>> buscaCatequisandosAguardando(
+            SistemaEvangelizare sistema, Usuario operador) {
         return porNomeOuTelefone(
-                sistema::pesquisarCatequisandosAguardandoTurma,
+                () -> sistema.pesquisarCatequisandosAguardandoTurma(operador),
                 Catequisando::getNome, Catequisando::getTelefone);
     }
 
-    static Function<String, List<Responsavel>> buscaResponsaveis(SistemaEvangelizare sistema) {
+    static Function<String, List<Responsavel>> buscaResponsaveis(
+            SistemaEvangelizare sistema, Usuario operador) {
         return porNomeOuTelefone(
-                () -> sistema.pesquisarResponsavelPorNome(""),
+                () -> sistema.pesquisarResponsavelPorNome("", operador),
                 Responsavel::getNome, Responsavel::getTelefone);
     }
 
-    static Function<String, List<Usuario>> buscaUsuarios(SistemaEvangelizare sistema) {
+    static Function<String, List<Usuario>> buscaUsuarios(
+            SistemaEvangelizare sistema, Usuario operador) {
         return porNomeOuTelefone(
-                () -> sistema.pesquisarUsuarioPorNome(""),
+                () -> sistema.pesquisarUsuarioPorNome("", operador),
                 Usuario::getNome, Usuario::getTelefone);
     }
 }

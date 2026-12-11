@@ -136,7 +136,7 @@ public class MenuAdministrador {
                     break;
 
                 case 7:
-                    telaCatequisando.consultarAguardandoTurma();
+                    telaCatequisando.consultarAguardandoTurma(administrador);
                     break;
 
                 case 8:

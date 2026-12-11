@@ -93,7 +93,7 @@ public class TelaAtividade {
 
         try {
             List<Turma> turmas =
-                    sistema.pesquisarTurmaPorCatequista(catequista.getId());
+                    sistema.pesquisarTurmaPorCatequista(catequista.getId(), catequista);
 
             if (turmas.isEmpty()) {
                 System.out.println("Você não possui turmas cadastradas.");
@@ -171,7 +171,7 @@ public class TelaAtividade {
         String id = console.lerTexto();
 
         try {
-            Atividade atual = atividades.pesquisarAtividadePorId(id);
+            Atividade atual = atividades.pesquisarAtividadePorId(id, usuarioLogado);
 
             System.out.println();
             exibir(atual);
@@ -239,7 +239,7 @@ public class TelaAtividade {
         String id = console.lerTexto();
 
         try {
-            Atividade atividade = atividades.pesquisarAtividadePorId(id);
+            Atividade atividade = atividades.pesquisarAtividadePorId(id, usuarioLogado);
 
             System.out.println();
             exibir(atividade);
