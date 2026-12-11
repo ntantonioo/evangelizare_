@@ -25,23 +25,40 @@ public interface SistemaEvangelizare {
     // O serviço confere a permissão dele (AcessoNegadoException se não puder).
     // Administrador e coordenador contam como administrador (ehAdministrador()).
 
+    // Consultas (pesquisar...) também recebem o "operador" e só devolvem o que ele pode ver:
+    //  - por ID: AcessoNegadoException se ele não puder ver (para quem não é administrador,
+    //    "não existe" e "não pode ver" têm a mesma resposta, para não revelar o que existe);
+    //  - por nome, por turma etc.: a lista vem só com o que ele pode ver.
+    // Ficam sem operador, por acontecerem antes do login: autenticarUsuario,
+    // pesquisarUsuarioPorLogin e existeAdministrador.
+
     // Usuários e autenticação
 
     void cadastrarAdministrador(Administrador administrador, Usuario operador);
 
-    Usuario pesquisarUsuarioPorId(String id);
+    Usuario pesquisarUsuarioPorId(String id, Usuario operador);
 
     boolean autenticarUsuario(String login, String senha);
 
     Usuario pesquisarUsuarioPorLogin(String login);
 
-    List<Usuario> pesquisarUsuarioPorNome(String nome);
+    List<Usuario> pesquisarUsuarioPorNome(String nome, Usuario operador);
 
-    List<Responsavel> pesquisarResponsavelPorNome(String nome);
+    List<Responsavel> pesquisarResponsavelPorNome(String nome, Usuario operador);
 
     String sugerirLogin(String nome);
 
     boolean existeAdministrador();
+
+    // Verificações que não entregam dados de ninguém. Servem aos outros serviços e à
+    // camada de sessão da API, que precisam saber se algo existe sem ter um operador.
+
+    /** O usuário informado é exatamente o objeto cadastrado no sistema (e não uma cópia). */
+    boolean existeUsuarioCadastrado(Usuario usuario);
+
+    boolean existeUsuario(String id);
+
+    boolean existeTurma(String idTurma);
 
     void cadastrarAdministradorInicial(Administrador administrador);
 
@@ -56,10 +73,10 @@ public interface SistemaEvangelizare {
     void removerCatequista(String id, Usuario operador)
             throws CatequistaNaoEncontradoException;
 
-    Catequista pesquisarCatequistaPorId(String id)
+    Catequista pesquisarCatequistaPorId(String id, Usuario operador)
             throws CatequistaNaoEncontradoException;
 
-    List<Catequista> pesquisarCatequistaPorNome(String nome);
+    List<Catequista> pesquisarCatequistaPorNome(String nome, Usuario operador);
 
     void atualizarCatequista(String id, String telefone, int idade, String anoDeIngresso,
                              Usuario operador)
@@ -84,15 +101,15 @@ public interface SistemaEvangelizare {
     void removerCatequisando(String id, Usuario operador)
             throws CatequisandoNaoEncontradoException;
 
-    Catequisando pesquisarCatequisandoPorId(String id)
+    Catequisando pesquisarCatequisandoPorId(String id, Usuario operador)
             throws CatequisandoNaoEncontradoException;
 
-    List<Catequisando> pesquisarCatequisandoPorNome(String nome);
+    List<Catequisando> pesquisarCatequisandoPorNome(String nome, Usuario operador);
 
-    List<Catequisando> pesquisarCatequisandosPorTurma(String idTurma);
+    List<Catequisando> pesquisarCatequisandosPorTurma(String idTurma, Usuario operador);
 
     /** Catequisandos já registrados cuja turma ainda não foi definida. */
-    List<Catequisando> pesquisarCatequisandosAguardandoTurma();
+    List<Catequisando> pesquisarCatequisandosAguardandoTurma(Usuario operador);
 
     /** Muda a turma do catequisando; para quem aguarda turma, é a definição da turma. */
     void transferirCatequisando(String idCatequisando, String idNovaTurma, Usuario operador)
@@ -101,10 +118,10 @@ public interface SistemaEvangelizare {
 
     // Responsável
 
-    Responsavel pesquisarResponsavelPorId(String id)
+    Responsavel pesquisarResponsavelPorId(String id, Usuario operador)
             throws ResponsavelNaoEncontradoException;
 
-    List<Catequisando> pesquisarCatequisandosPorResponsavel(String idResponsavel)
+    List<Catequisando> pesquisarCatequisandosPorResponsavel(String idResponsavel, Usuario operador)
             throws ResponsavelNaoEncontradoException;
 
     // Coordenação e visão geral (administrador)
@@ -128,17 +145,17 @@ public interface SistemaEvangelizare {
             throws TurmaNaoEncontradaException,
             CatequistaNaoEncontradoException;
 
-    List<Turma> pesquisarTurmaPorId(String idTurma)
+    List<Turma> pesquisarTurmaPorId(String idTurma, Usuario operador)
             throws TurmaNaoEncontradaException;
 
-    List<Turma> pesquisarTurmaPorTipo(String tipoTurma)
+    List<Turma> pesquisarTurmaPorTipo(String tipoTurma, Usuario operador)
             throws TurmaNaoEncontradaException;
 
-    List<Turma> pesquisarTurmaPorCatequista(String catequistaId)
+    List<Turma> pesquisarTurmaPorCatequista(String catequistaId, Usuario operador)
             throws CatequistaNaoEncontradoException,
             TurmaNaoEncontradaException;
 
-    List<Turma> pesquisarTurmaPorCatequisando(String catequisandoId)
+    List<Turma> pesquisarTurmaPorCatequisando(String catequisandoId, Usuario operador)
             throws CatequisandoNaoEncontradoException,
             TurmaNaoEncontradaException;
 
@@ -149,10 +166,10 @@ public interface SistemaEvangelizare {
     void removerNoticia(String idNoticia, Usuario usuarioLogado)
             throws NoticiaNaoEncontradaException;
 
-    Noticia pesquisarNoticiaPorId(String idNoticia)
+    Noticia pesquisarNoticiaPorId(String idNoticia, Usuario operador)
             throws NoticiaNaoEncontradaException;
 
-    List<Noticia> pesquisarNoticiaPorTipo(TipoNoticia tipoNoticia)
+    List<Noticia> pesquisarNoticiaPorTipo(TipoNoticia tipoNoticia, Usuario operador)
             throws NoticiaNaoEncontradaException;
 
     List<Noticia> pesquisarNoticiasDisponiveisPara(Usuario usuarioLogado)

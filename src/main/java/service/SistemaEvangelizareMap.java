@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import exception.AcessoNegadoException;
@@ -174,7 +176,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
 
         exigirAdministrador(operador, "Somente o administrador pode alterar catequistas.");
 
-        Catequista catequista = pesquisarCatequistaPorId(id);
+        Catequista catequista = buscarCatequista(id);
 
         // Valida tudo antes de alterar, para não deixar o cadastro pela metade.
         validarTelefoneEIdade(telefone, idade);
@@ -190,8 +192,8 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         catequista.atualizarAnoDeIngresso(anoDeIngresso);
     }
 
-    @Override
-    public Catequista pesquisarCatequistaPorId(String id) throws CatequistaNaoEncontradoException {
+    // Busca interna, sem conferir permissão: só para uso dentro deste serviço.
+    private Catequista buscarCatequista(String id) throws CatequistaNaoEncontradoException {
         Catequista catequista = catequistas.get(id);
         if (catequista == null) {
             throw new CatequistaNaoEncontradoException("Catequista não encontrado: " + id);
@@ -200,9 +202,25 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public List<Catequista> pesquisarCatequistaPorNome(String nome) {
+    public Catequista pesquisarCatequistaPorId(String id, Usuario operador)
+            throws CatequistaNaoEncontradoException {
+
+        return lerPorId(
+                operador,
+                catequistas.get(id),
+                () -> new CatequistaNaoEncontradoException("Catequista não encontrado: " + id),
+                c -> podeVerCatequista(operador, c),
+                "Você não tem permissão para ver este catequista."
+        );
+    }
+
+    @Override
+    public List<Catequista> pesquisarCatequistaPorNome(String nome, Usuario operador) {
+        exigirOperador(operador);
+
         return catequistas.values().stream()
                 .filter(c -> c.getNome().toLowerCase().contains(nome.toLowerCase()))
+                .filter(c -> podeVerCatequista(operador, c))
                 .collect(Collectors.toList());
     }
 
@@ -229,7 +247,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         }
 
         Catequista catequista =
-                pesquisarCatequistaPorId(idCatequista);
+                buscarCatequista(idCatequista);
 
         Turma novaTurma = turmas.get(idNovaTurma);
 
@@ -375,13 +393,26 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         usuarios.remove(id);
     }
 
-    @Override
-    public Catequisando pesquisarCatequisandoPorId(String id) throws CatequisandoNaoEncontradoException {
+    // Busca interna, sem conferir permissão: só para uso dentro deste serviço.
+    private Catequisando buscarCatequisando(String id) throws CatequisandoNaoEncontradoException {
         Catequisando catequisando = catequisandos.get(id);
         if (catequisando == null) {
             throw new CatequisandoNaoEncontradoException("Catequisando nao encontrado: " + id);
         }
         return catequisando;
+    }
+
+    @Override
+    public Catequisando pesquisarCatequisandoPorId(String id, Usuario operador)
+            throws CatequisandoNaoEncontradoException {
+
+        return lerPorId(
+                operador,
+                catequisandos.get(id),
+                () -> new CatequisandoNaoEncontradoException("Catequisando nao encontrado: " + id),
+                c -> podeVerCatequisando(operador, c),
+                "Você não tem permissão para ver este catequisando."
+        );
     }
 
     @Override
@@ -396,7 +427,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         );
 
         // verifica se o catequisando existe
-        Catequisando catequisando = pesquisarCatequisandoPorId(id);
+        Catequisando catequisando = buscarCatequisando(id);
 
         // verifica se a lista de responsaveis foi informada
         if (vinculos == null) {
@@ -489,6 +520,169 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
                 : catequisando.getTurma().getIdTurma();
     }
 
+    // PERMISSÕES DE LEITURA
+    //
+    // Administrador e coordenador veem tudo. Os demais veem só o que é da sua relação:
+    //  - catequista: a própria turma, seus catequisandos e os responsáveis deles;
+    //  - catequisando: ele mesmo, a própria turma e os catequistas dela (não os colegas);
+    //  - responsável: os filhos, as turmas deles e os catequistas dessas turmas.
+
+    // O operador precisa ser exatamente o usuário cadastrado, não uma cópia.
+    private void exigirOperador(Usuario operador) {
+        if (operador == null
+                || operador.getId() == null
+                || usuarios.get(operador.getId()) != operador) {
+            throw new AcessoNegadoException("É necessário estar autenticado.");
+        }
+    }
+
+    // Consulta por ID. Administrador: "não encontrado" se não existe. Os demais: se não
+    // existe ou não podem ver, a resposta é a mesma (AcessoNegado), para não revelar o que existe.
+    private <T> T lerPorId(
+            Usuario operador,
+            T encontrado,
+            Supplier<? extends RuntimeException> naoEncontrado,
+            Predicate<T> pode,
+            String mensagemSemPermissao
+    ) {
+        exigirOperador(operador);
+
+        if (operador.ehAdministrador()) {
+            if (encontrado == null) {
+                throw naoEncontrado.get();
+            }
+
+            return encontrado;
+        }
+
+        if (encontrado == null || !pode.test(encontrado)) {
+            throw new AcessoNegadoException(mensagemSemPermissao);
+        }
+
+        return encontrado;
+    }
+
+    private Turma turmaRegistrada(String idTurma) {
+        return idTurma == null ? null : turmas.get(idTurma);
+    }
+
+    private static boolean ehCatequistaDaTurma(Usuario usuario, Turma turma) {
+        return usuario instanceof Catequista
+                && turma != null
+                && turma.getCatequistas().stream()
+                .anyMatch(c -> c.getId().equals(usuario.getId()));
+    }
+
+    private boolean podeVerTurma(Usuario operador, Turma turma) {
+        if (operador.ehAdministrador()) {
+            return true;
+        }
+
+        if (operador instanceof Catequista) {
+            return ehCatequistaDaTurma(operador, turma);
+        }
+
+        if (operador instanceof Catequisando catequisando) {
+            return turma.getIdTurma().equals(idDaTurma(catequisando));
+        }
+
+        if (operador instanceof Responsavel) {
+            return catequisandos.values().stream()
+                    .anyMatch(f -> f.possuiResponsavel(operador.getId())
+                            && turma.getIdTurma().equals(idDaTurma(f)));
+        }
+
+        return false;
+    }
+
+    private boolean podeVerCatequisando(Usuario operador, Catequisando alvo) {
+        if (operador.ehAdministrador()) {
+            return true;
+        }
+
+        if (operador instanceof Catequista) {
+            return ehCatequistaDaTurma(operador, turmaRegistrada(idDaTurma(alvo)));
+        }
+
+        if (operador instanceof Catequisando) {
+            return operador.getId().equals(alvo.getId());
+        }
+
+        if (operador instanceof Responsavel) {
+            return alvo.possuiResponsavel(operador.getId());
+        }
+
+        return false;
+    }
+
+    private boolean podeVerCatequista(Usuario operador, Catequista alvo) {
+        if (operador.ehAdministrador() || operador.getId().equals(alvo.getId())) {
+            return true;
+        }
+
+        if (operador instanceof Catequista) {
+            return turmas.values().stream()
+                    .anyMatch(t -> ehCatequistaDaTurma(operador, t)
+                            && ehCatequistaDaTurma(alvo, t));
+        }
+
+        if (operador instanceof Catequisando catequisando) {
+            return ehCatequistaDaTurma(alvo, turmaRegistrada(idDaTurma(catequisando)));
+        }
+
+        if (operador instanceof Responsavel) {
+            return catequisandos.values().stream()
+                    .anyMatch(f -> f.possuiResponsavel(operador.getId())
+                            && ehCatequistaDaTurma(alvo, turmaRegistrada(idDaTurma(f))));
+        }
+
+        return false;
+    }
+
+    private boolean podeVerResponsavel(Usuario operador, Responsavel alvo) {
+        if (operador.ehAdministrador() || operador.getId().equals(alvo.getId())) {
+            return true;
+        }
+
+        if (operador instanceof Catequista) {
+            return catequisandos.values().stream()
+                    .anyMatch(c -> c.possuiResponsavel(alvo.getId())
+                            && podeVerCatequisando(operador, c));
+        }
+
+        return false;
+    }
+
+    // Regras de visibilidade das notícias (as mesmas das "disponíveis para o usuário").
+    private boolean noticiaVisivelPara(Noticia noticia, Usuario usuario) {
+        Turma turmaNoticia = noticia.getTurma();
+
+        // administrador consulta todas as notícias
+        if (usuario.ehAdministrador()) {
+            return true;
+        }
+
+        if (turmaNoticia == null) {
+            return true;
+        }
+
+        // catequista consulta notícias das suas turmas
+        if (usuario instanceof Catequista) {
+            return ehCatequistaDaTurma(usuario, turmaNoticia);
+        }
+
+        // catequisando consulta notícias da própria turma
+        if (usuario instanceof Catequisando catequisando) {
+            Turma turmaCatequisando = catequisando.getTurma();
+
+            return turmaCatequisando != null
+                    && turmaCatequisando.getIdTurma().equals(turmaNoticia.getIdTurma());
+        }
+
+        // outros perfis não têm acesso às notícias de turma
+        return false;
+    }
+
     @Override
     public void definirCoordenador(
             String idCatequista, boolean coordenador, Usuario administradorLogado)
@@ -497,7 +691,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         exigirAdministrador(
                 administradorLogado, "Somente o administrador pode definir coordenadores.");
 
-        Catequista catequista = pesquisarCatequistaPorId(idCatequista);
+        Catequista catequista = buscarCatequista(idCatequista);
 
         if (!coordenador && catequista.isCoordenador() && contarAdministradores() <= 1) {
             throw new IllegalArgumentException(
@@ -644,8 +838,8 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
 
     // RESPONSÁVEL
 
-    @Override
-    public Responsavel pesquisarResponsavelPorId(String id)
+    // Busca interna, sem conferir permissão: só para uso dentro deste serviço.
+    private Responsavel buscarResponsavel(String id)
             throws ResponsavelNaoEncontradoException {
 
         Responsavel responsavel = id == null ? null : responsaveis.get(id.trim());
@@ -660,13 +854,42 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public List<Catequisando> pesquisarCatequisandosPorResponsavel(String idResponsavel)
+    public Responsavel pesquisarResponsavelPorId(String id, Usuario operador)
             throws ResponsavelNaoEncontradoException {
 
-        Responsavel responsavel = pesquisarResponsavelPorId(idResponsavel);
+        return lerPorId(
+                operador,
+                id == null ? null : responsaveis.get(id.trim()),
+                () -> new ResponsavelNaoEncontradoException("Responsável não encontrado: " + id),
+                r -> podeVerResponsavel(operador, r),
+                "Você não tem permissão para ver este responsável."
+        );
+    }
+
+    @Override
+    public List<Catequisando> pesquisarCatequisandosPorResponsavel(
+            String idResponsavel, Usuario operador)
+            throws ResponsavelNaoEncontradoException {
+
+        exigirOperador(operador);
+
+        Responsavel responsavel = idResponsavel == null
+                ? null
+                : responsaveis.get(idResponsavel.trim());
+
+        if (responsavel == null) {
+            if (operador.ehAdministrador()) {
+                throw new ResponsavelNaoEncontradoException(
+                        "Responsável não encontrado: " + idResponsavel
+                );
+            }
+
+            return new ArrayList<>(); // quem não é administrador não descobre o que existe
+        }
 
         return catequisandos.values().stream()
                 .filter(c -> c.possuiResponsavel(responsavel.getId()))
+                .filter(c -> podeVerCatequisando(operador, c))
                 .sorted(Comparator.comparing(Catequisando::getNome)
                         .thenComparing(Catequisando::getId))
                 .collect(Collectors.toList());
@@ -746,24 +969,34 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public List<Catequisando> pesquisarCatequisandoPorNome(String nome) {
+    public List<Catequisando> pesquisarCatequisandoPorNome(String nome, Usuario operador) {
+        exigirOperador(operador);
+
         return catequisandos.values().stream()
                 .filter(c -> c.getNome().toLowerCase().contains(nome.toLowerCase()))
+                .filter(c -> podeVerCatequisando(operador, c))
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<Catequisando> pesquisarCatequisandosPorTurma(
-            String idTurma) {
+            String idTurma, Usuario operador) {
+
+        exigirOperador(operador);
 
         return catequisandos.values().stream()
                 .filter(c -> c.getTurma() != null)
                 .filter(c -> c.getTurma().getIdTurma().equals(idTurma))
+                .filter(c -> podeVerCatequisando(operador, c))
                 .collect(Collectors.toList());
     }
 
+    // A lista de espera inteira é só do administrador; cada responsável vê o seu filho
+    // que aguarda por pesquisarCatequisandosPorResponsavel.
     @Override
-    public List<Catequisando> pesquisarCatequisandosAguardandoTurma() {
+    public List<Catequisando> pesquisarCatequisandosAguardandoTurma(Usuario operador) {
+        exigirAdministrador(operador, "Somente o administrador pode ver quem aguarda turma.");
+
         return catequisandos.values().stream()
                 .filter(Catequisando::isAguardandoTurma)
                 .sorted(Comparator.comparing(Catequisando::getNome)
@@ -796,7 +1029,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         }
 
         // localiza o catequisando
-        Catequisando catequisando = pesquisarCatequisandoPorId(idCatequisando);
+        Catequisando catequisando = buscarCatequisando(idCatequisando);
 
         // localiza a turma de destino
         Turma novaTurma = turmas.get(idNovaTurma);
@@ -890,7 +1123,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         for (Catequista catequista : turma.getCatequistas()) {
 
             // verifica se o catequista esta cadastrado
-            pesquisarCatequistaPorId(catequista.getId());
+            buscarCatequista(catequista.getId());
 
             // verifica se ja esta associado a outra turma
             boolean possuiOutraTurma = turmas.values().stream()
@@ -1002,7 +1235,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
                 );
             }
 
-            pesquisarCatequistaPorId(catequista.getId());
+            buscarCatequista(catequista.getId());
         }
 
         // valida a lista antes de modificar a turma existente.
@@ -1070,29 +1303,30 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public List<Turma> pesquisarTurmaPorId(String idTurma)
+    public List<Turma> pesquisarTurmaPorId(String idTurma, Usuario operador)
             throws TurmaNaoEncontradaException {
 
-        Turma turma = turmas.get(idTurma);
-
-        if (turma == null) {
-            throw new TurmaNaoEncontradaException(
-                    "Turma nao encontrada: " + idTurma
-            );
-        }
-
-        return List.of(turma);
+        return List.of(lerPorId(
+                operador,
+                turmas.get(idTurma),
+                () -> new TurmaNaoEncontradaException("Turma nao encontrada: " + idTurma),
+                t -> podeVerTurma(operador, t),
+                "Você não tem permissão para ver esta turma."
+        ));
     }
 
     @Override
-    public List<Turma> pesquisarTurmaPorTipo(String tipoTurma)
+    public List<Turma> pesquisarTurmaPorTipo(String tipoTurma, Usuario operador)
             throws TurmaNaoEncontradaException {
+
+        exigirOperador(operador);
 
         List<Turma> resultado = new ArrayList<>();
 
         for (Turma turma : turmas.values()) {
             if (turma.getTipoTurma() != null
-                    && turma.getTipoTurma().name().equalsIgnoreCase(tipoTurma)) {
+                    && turma.getTipoTurma().name().equalsIgnoreCase(tipoTurma)
+                    && podeVerTurma(operador, turma)) {
                 resultado.add(turma);
             }
         }
@@ -1107,10 +1341,20 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public List<Turma> pesquisarTurmaPorCatequista(String idCatequista)
+    public List<Turma> pesquisarTurmaPorCatequista(String idCatequista, Usuario operador)
             throws CatequistaNaoEncontradoException {
 
-        pesquisarCatequistaPorId(idCatequista);
+        exigirOperador(operador);
+
+        if (catequistas.get(idCatequista) == null) {
+            if (operador.ehAdministrador()) {
+                throw new CatequistaNaoEncontradoException(
+                        "Catequista não encontrado: " + idCatequista
+                );
+            }
+
+            return new ArrayList<>(); // quem não é administrador não descobre o que existe
+        }
 
         return turmas.values().stream()
                 .filter(turma ->
@@ -1119,15 +1363,23 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
                                         catequista.getId().equals(idCatequista)
                                 )
                 )
+                .filter(turma -> podeVerTurma(operador, turma))
                 .toList();
     }
 
     @Override
-    public List<Turma> pesquisarTurmaPorCatequisando(String catequisandoId)
+    public List<Turma> pesquisarTurmaPorCatequisando(String catequisandoId, Usuario operador)
             throws CatequisandoNaoEncontradoException,
             TurmaNaoEncontradaException {
 
-        Catequisando catequisando = pesquisarCatequisandoPorId(catequisandoId);
+        Catequisando catequisando = lerPorId(
+                operador,
+                catequisandos.get(catequisandoId),
+                () -> new CatequisandoNaoEncontradoException(
+                        "Catequisando nao encontrado: " + catequisandoId),
+                c -> podeVerCatequisando(operador, c),
+                "Você não tem permissão para ver este catequisando."
+        );
 
         Turma turma = catequisando.getTurma();
 
@@ -1158,8 +1410,39 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public Usuario pesquisarUsuarioPorId(String id) {
-        return usuarios.get(id);
+    public Usuario pesquisarUsuarioPorId(String id, Usuario operador) {
+        exigirOperador(operador);
+
+        Usuario usuario = usuarios.get(id);
+
+        if (operador.ehAdministrador()) {
+            return usuario;
+        }
+
+        if (usuario == null || !usuario.getId().equals(operador.getId())) {
+            throw new AcessoNegadoException(
+                    "Você só pode consultar os seus próprios dados de usuário."
+            );
+        }
+
+        return usuario;
+    }
+
+    @Override
+    public boolean existeUsuarioCadastrado(Usuario usuario) {
+        return usuario != null
+                && usuario.getId() != null
+                && usuarios.get(usuario.getId()) == usuario;
+    }
+
+    @Override
+    public boolean existeUsuario(String id) {
+        return id != null && usuarios.containsKey(id);
+    }
+
+    @Override
+    public boolean existeTurma(String idTurma) {
+        return idTurma != null && turmas.containsKey(idTurma);
     }
 
     @Override
@@ -1177,21 +1460,27 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public List<Usuario> pesquisarUsuarioPorNome(String nome) {
+    public List<Usuario> pesquisarUsuarioPorNome(String nome, Usuario operador) {
+        exigirOperador(operador);
+
         String procurado = nome == null ? "" : nome.trim().toLowerCase();
 
         return usuarios.values().stream()
                 .filter(u -> u.getNome().toLowerCase().contains(procurado))
+                .filter(u -> operador.ehAdministrador() || u.getId().equals(operador.getId()))
                 .sorted(Comparator.comparing(Usuario::getNome).thenComparing(Usuario::getId))
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<Responsavel> pesquisarResponsavelPorNome(String nome) {
+    public List<Responsavel> pesquisarResponsavelPorNome(String nome, Usuario operador) {
+        exigirOperador(operador);
+
         String procurado = nome == null ? "" : nome.trim().toLowerCase();
 
         return responsaveis.values().stream()
                 .filter(r -> r.getNome().toLowerCase().contains(procurado))
+                .filter(r -> podeVerResponsavel(operador, r))
                 .sorted(Comparator.comparing(Responsavel::getNome).thenComparing(Responsavel::getId))
                 .collect(Collectors.toList());
     }
@@ -1471,23 +1760,23 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
     }
 
     @Override
-    public Noticia pesquisarNoticiaPorId(String idNoticia)
+    public Noticia pesquisarNoticiaPorId(String idNoticia, Usuario operador)
             throws NoticiaNaoEncontradaException {
 
-        Noticia noticia = noticias.get(idNoticia);
-
-        if (noticia == null) {
-            throw new NoticiaNaoEncontradaException(
-                    "Noticia não encontrada: " + idNoticia
-            );
-        }
-
-        return noticia;
+        return lerPorId(
+                operador,
+                noticias.get(idNoticia),
+                () -> new NoticiaNaoEncontradaException("Noticia não encontrada: " + idNoticia),
+                n -> noticiaVisivelPara(n, operador),
+                "Você não tem permissão para ver esta notícia."
+        );
     }
 
     @Override
-    public List<Noticia> pesquisarNoticiaPorTipo(TipoNoticia tipoNoticia)
+    public List<Noticia> pesquisarNoticiaPorTipo(TipoNoticia tipoNoticia, Usuario operador)
             throws NoticiaNaoEncontradaException {
+
+        exigirOperador(operador);
 
         if (tipoNoticia == null) {
             throw new IllegalArgumentException(
@@ -1497,6 +1786,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
 
         List<Noticia> resultado = noticias.values().stream()
                 .filter(noticia -> noticia.getTipoNoticia() == tipoNoticia)
+                .filter(noticia -> noticiaVisivelPara(noticia, operador))
                 .collect(Collectors.toList());
 
         if (resultado.isEmpty()) {
@@ -1516,44 +1806,7 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         validarUsuarioLogado(usuarioLogado);
 
         List<Noticia> resultado = noticias.values().stream()
-                .filter(noticia -> {
-
-                    Turma turmaNoticia = noticia.getTurma();
-
-                    // adm pode consultar todas as noticias
-                    if (usuarioLogado.ehAdministrador()) {
-                        return true;
-                    }
-
-                    if (turmaNoticia == null) {
-                        return true;
-                    }
-
-                    // catequista consulta noticias das suas turmas
-                    if (usuarioLogado instanceof Catequista) {
-                        Catequista catequista = (Catequista) usuarioLogado;
-
-                        return turmaNoticia.getCatequistas().stream()
-                                .anyMatch(responsavel ->
-                                        responsavel.getId().equals(catequista.getId())
-                                );
-                    }
-
-                    // catequisando consulta noticias da propria turma
-                    if (usuarioLogado instanceof Catequisando) {
-                        Catequisando catequisando =
-                                (Catequisando) usuarioLogado;
-
-                        Turma turmaCatequisando = catequisando.getTurma();
-
-                        return turmaCatequisando != null
-                                && turmaCatequisando.getIdTurma()
-                                .equals(turmaNoticia.getIdTurma());
-                    }
-
-                    // outros perfils que não têm acesso às noticias
-                    return false;
-                })
+                .filter(noticia -> noticiaVisivelPara(noticia, usuarioLogado))
                 .toList();
 
         if (resultado.isEmpty()) {
