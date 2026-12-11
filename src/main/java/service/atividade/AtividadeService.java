@@ -39,7 +39,9 @@ public interface AtividadeService {
     void removerAtividade(String idAtividade, Usuario usuarioLogado)
             throws AtividadeNaoEncontradaException;
 
-    Atividade pesquisarAtividadePorId(String idAtividade)
+    // Administrador vê qualquer atividade; os demais, só as que estão disponíveis para eles
+    // (se não existe ou não pode ver, a resposta é a mesma: AcessoNegadoException).
+    Atividade pesquisarAtividadePorId(String idAtividade, Usuario operador)
             throws AtividadeNaoEncontradaException;
 
     List<Atividade> pesquisarAtividadesDisponiveisPara(Usuario usuario);

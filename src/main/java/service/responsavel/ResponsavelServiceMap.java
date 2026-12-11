@@ -27,14 +27,13 @@ public class ResponsavelServiceMap implements ResponsavelService {
     @Override
     public List<Catequisando> pesquisarFilhos(Responsavel responsavel) {
         // O responsável precisa ser exatamente o objeto cadastrado no sistema.
-        if (responsavel == null
-                || sistema.pesquisarUsuarioPorId(responsavel.getId()) != responsavel) {
+        if (!sistema.existeUsuarioCadastrado(responsavel)) {
             throw new IllegalArgumentException(
                     "Usuário não autenticado no sistema."
             );
         }
 
-        return sistema.pesquisarCatequisandosPorResponsavel(responsavel.getId());
+        return sistema.pesquisarCatequisandosPorResponsavel(responsavel.getId(), responsavel);
     }
 
     @Override

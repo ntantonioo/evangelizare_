@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import exception.AcessoNegadoException;
 import exception.AtividadeNaoEncontradaException;
 import exception.TurmaNaoEncontradaException;
 import model.*;
@@ -54,7 +55,7 @@ public class AtividadeServiceMap implements AtividadeService {
             );
         }
 
-        Turma turma = buscarTurma(idTurma.trim());
+        Turma turma = buscarTurma(idTurma.trim(), autor);
 
         if (!turmaPertenceAo(turma, autor)) {
             throw new IllegalArgumentException(
@@ -86,7 +87,7 @@ public class AtividadeServiceMap implements AtividadeService {
             Usuario usuarioLogado) {
 
         Usuario usuario = exigirUsuarioCadastrado(usuarioLogado);
-        Atividade atividade = pesquisarAtividadePorId(idAtividade);
+        Atividade atividade = buscarAtividade(idAtividade);
 
         if (!(usuario instanceof Catequista)
                 || !atividade.getAutor().getId().equals(usuario.getId())) {
@@ -101,7 +102,7 @@ public class AtividadeServiceMap implements AtividadeService {
     @Override
     public void removerAtividade(String idAtividade, Usuario usuarioLogado) {
         Usuario usuario = exigirUsuarioCadastrado(usuarioLogado);
-        Atividade atividade = pesquisarAtividadePorId(idAtividade);
+        Atividade atividade = buscarAtividade(idAtividade);
 
         boolean administrador = usuario.ehAdministrador();
         boolean autor = usuario instanceof Catequista
@@ -117,8 +118,8 @@ public class AtividadeServiceMap implements AtividadeService {
         atividades.remove(atividade.getIdAtividade());
     }
 
-    @Override
-    public Atividade pesquisarAtividadePorId(String idAtividade) {
+    // Busca interna, sem conferir permissão: só para uso dentro deste serviço.
+    private Atividade buscarAtividade(String idAtividade) {
         Atividade atividade = idAtividade == null
                 ? null
                 : atividades.get(idAtividade.trim());
@@ -126,6 +127,30 @@ public class AtividadeServiceMap implements AtividadeService {
         if (atividade == null) {
             throw new AtividadeNaoEncontradaException(
                     "Atividade não encontrada: " + idAtividade
+            );
+        }
+
+        return atividade;
+    }
+
+    @Override
+    public Atividade pesquisarAtividadePorId(String idAtividade, Usuario operador) {
+        Usuario logado = exigirUsuarioCadastrado(operador);
+
+        // Administrador: "não encontrada" se não existe. Os demais: se não existe ou não
+        // está disponível para eles, a resposta é a mesma, para não revelar o que existe.
+        if (logado.ehAdministrador()) {
+            return buscarAtividade(idAtividade);
+        }
+
+        Atividade atividade = idAtividade == null
+                ? null
+                : atividades.get(idAtividade.trim());
+
+        if (atividade == null
+                || !pesquisarAtividadesDisponiveisPara(logado).contains(atividade)) {
+            throw new AcessoNegadoException(
+                    "Você não tem permissão para ver esta atividade."
             );
         }
 
@@ -171,7 +196,7 @@ public class AtividadeServiceMap implements AtividadeService {
                     .collect(Collectors.toList());
         }
 
-        throw new IllegalArgumentException(
+        throw new AcessoNegadoException(
                 "Este perfil não tem acesso às atividades."
         );
     }
@@ -195,7 +220,7 @@ public class AtividadeServiceMap implements AtividadeService {
     public void descartarOrfaos() {
         atividades.values().removeIf(atividade ->
                 !turmaAindaExiste(atividade.getTurma())
-                        || sistema.pesquisarUsuarioPorId(atividade.getAutor().getId()) == null
+                        || !sistema.existeUsuario(atividade.getAutor().getId())
         );
     }
 
@@ -207,8 +232,7 @@ public class AtividadeServiceMap implements AtividadeService {
 
     // O usuário precisa ser exatamente o objeto cadastrado no sistema.
     private Usuario exigirUsuarioCadastrado(Usuario usuario) {
-        if (usuario == null
-                || sistema.pesquisarUsuarioPorId(usuario.getId()) != usuario) {
+        if (!sistema.existeUsuarioCadastrado(usuario)) {
             throw new IllegalArgumentException(
                     "Usuário não autenticado no sistema."
             );
@@ -217,13 +241,26 @@ public class AtividadeServiceMap implements AtividadeService {
         return usuario;
     }
 
-    private Turma buscarTurma(String idTurma) {
-        return sistema.pesquisarTurmaPorId(idTurma).stream()
-                .filter(t -> t.getIdTurma().equals(idTurma))
-                .findFirst()
-                .orElseThrow(() -> new TurmaNaoEncontradaException(
-                        "Turma não encontrada: " + idTurma
-                ));
+    // "autor" é quem está publicando: a turma é pedida em nome dele.
+    private Turma buscarTurma(String idTurma, Usuario autor) {
+        if (!sistema.existeTurma(idTurma)) {
+            throw new TurmaNaoEncontradaException(
+                    "Turma não encontrada: " + idTurma
+            );
+        }
+
+        try {
+            return sistema.pesquisarTurmaPorId(idTurma, autor).stream()
+                    .filter(t -> t.getIdTurma().equals(idTurma))
+                    .findFirst()
+                    .orElseThrow(() -> new TurmaNaoEncontradaException(
+                            "Turma não encontrada: " + idTurma
+                    ));
+        } catch (AcessoNegadoException e) {
+            throw new IllegalArgumentException(
+                    "O catequista só pode publicar atividades para suas próprias turmas."
+            );
+        }
     }
 
     private boolean turmaPertenceAo(Turma turma, Catequista catequista) {
@@ -234,11 +271,6 @@ public class AtividadeServiceMap implements AtividadeService {
     // Uma turma removida do sistema esconde suas atividades de quem não é
     // administrador (o administrador ainda pode ver e remover).
     private boolean turmaAindaExiste(Turma turma) {
-        try {
-            return sistema.pesquisarTurmaPorId(turma.getIdTurma()).stream()
-                    .anyMatch(t -> t.getIdTurma().equals(turma.getIdTurma()));
-        } catch (TurmaNaoEncontradaException e) {
-            return false;
-        }
+        return sistema.existeTurma(turma.getIdTurma());
     }
 }
