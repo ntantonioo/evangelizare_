@@ -109,8 +109,8 @@ class SistemaEvangelizareMapCoordenacaoTest {
         void continuaCatequista() {
             sistema.definirCoordenador("CAT001", true, admin);
 
-            assertInstanceOf(Catequista.class, sistema.pesquisarUsuarioPorId("CAT001"));
-            assertEquals(List.of(antonio, thereza), sistema.pesquisarTurmaPorId("CJ-01").get(0).getCatequistas());
+            assertInstanceOf(Catequista.class, sistema.pesquisarUsuarioPorId("CAT001", admin));
+            assertEquals(List.of(antonio, thereza), sistema.pesquisarTurmaPorId("CJ-01", admin).get(0).getCatequistas());
             assertTrue(sistema.autenticarUsuario("CAT001", "senha123"));
         }
 
@@ -192,8 +192,8 @@ class SistemaEvangelizareMapCoordenacaoTest {
             sistema.cadastrarNoticia(noticia("N2", maria, infantil), maria);
             sistema.removerNoticia("N2", antonio);
 
-            assertThrows(NoticiaNaoEncontradaException.class, () -> sistema.pesquisarNoticiaPorId("N2"));
-            assertNotNull(sistema.pesquisarNoticiaPorId("N1"));
+            assertThrows(NoticiaNaoEncontradaException.class, () -> sistema.pesquisarNoticiaPorId("N2", admin));
+            assertNotNull(sistema.pesquisarNoticiaPorId("N1", admin));
         }
 
         @Test
@@ -233,7 +233,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
 
             assertEquals(2, atividades.pesquisarAtividadesDisponiveisPara(antonio).size());
             atividades.removerAtividade("ATV-INF", antonio);
-            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("ATV-INF"));
+            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("ATV-INF", admin));
         }
 
         @Test
@@ -285,7 +285,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
             assertMensagemContem(e2, "último administrador");
 
             assertTrue(coordenador.isCoordenador());
-            assertNotNull(soComCoordenador.pesquisarCatequistaPorId("CAT001"));
+            assertNotNull(soComCoordenador.pesquisarCatequistaPorId("CAT001", coordenador));
         }
 
         @Test
@@ -302,7 +302,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
             assertThrows(IllegalArgumentException.class, () -> soComCoordenador.definirCoordenador("CAT002", false, segundo));
 
             soComCoordenador.removerCatequista("CAT001", segundo);
-            assertThrows(CatequistaNaoEncontradoException.class, () -> soComCoordenador.pesquisarCatequistaPorId("CAT001"));
+            assertThrows(CatequistaNaoEncontradoException.class, () -> soComCoordenador.pesquisarCatequistaPorId("CAT001", segundo));
         }
 
         @Test
@@ -313,7 +313,7 @@ class SistemaEvangelizareMapCoordenacaoTest {
 
             soComCoordenador.removerCatequista("CAT005", coordenador);
 
-            assertThrows(CatequistaNaoEncontradoException.class, () -> soComCoordenador.pesquisarCatequistaPorId("CAT005"));
+            assertThrows(CatequistaNaoEncontradoException.class, () -> soComCoordenador.pesquisarCatequistaPorId("CAT005", coordenador));
         }
     }
 
