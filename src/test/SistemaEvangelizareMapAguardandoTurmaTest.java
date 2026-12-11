@@ -84,11 +84,11 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void registraSemTurmaESemResponsavel() {
             sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"), admin);
 
-            Catequisando salvo = sistema.pesquisarCatequisandoPorId("CQS001");
+            Catequisando salvo = sistema.pesquisarCatequisandoPorId("CQS001", admin);
 
             assertTrue(salvo.isAguardandoTurma());
             assertTrue(salvo.getResponsaveis().isEmpty());
-            assertEquals(List.of("CQS001"), ids(sistema.pesquisarCatequisandosAguardandoTurma()));
+            assertEquals(List.of("CQS001"), ids(sistema.pesquisarCatequisandosAguardandoTurma(admin)));
         }
 
         @Test
@@ -99,9 +99,9 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
 
             sistema.cadastrarCatequisando(ana, admin);
 
-            assertEquals("Paula Lima", sistema.pesquisarResponsavelPorId("RESP-PAULA").getNome());
+            assertEquals("Paula Lima", sistema.pesquisarResponsavelPorId("RESP-PAULA", admin).getNome());
             assertEquals(List.of("CQS001"),
-                    ids(sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA")));
+                    ids(sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA", admin)));
         }
 
         @Test
@@ -123,8 +123,8 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
 
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(ana, admin));
 
-            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
-            assertNull(sistema.pesquisarUsuarioPorId("CQS001"));
+            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma(admin).isEmpty());
+            assertNull(sistema.pesquisarUsuarioPorId("CQS001", admin));
         }
 
         @Test
@@ -134,7 +134,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             Catequisando c = new Catequisando("CQS001", "Ana", "83966660000", 30, "ZZZZ-0000", fantasma);
 
             assertThrows(TurmaNaoEncontradaException.class, () -> sistema.cadastrarCatequisando(c, admin));
-            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
+            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma(admin).isEmpty());
         }
 
         @Test
@@ -153,8 +153,8 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             sistema.cadastrarCatequisando(
                     new Catequisando("CQS003", "Beto", "83966660003", 30, "ZZZZ-0000", adulto), admin);
 
-            assertEquals(List.of("CQS001", "CQS002"), ids(sistema.pesquisarCatequisandosAguardandoTurma()));
-            assertEquals(List.of("CQS003"), ids(sistema.pesquisarCatequisandosPorTurma("CA-01")));
+            assertEquals(List.of("CQS001", "CQS002"), ids(sistema.pesquisarCatequisandosAguardandoTurma(admin)));
+            assertEquals(List.of("CQS003"), ids(sistema.pesquisarCatequisandosPorTurma("CA-01", admin)));
         }
 
         @Test
@@ -162,11 +162,11 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void encontraERemove() {
             sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"), admin);
 
-            assertEquals(1, sistema.pesquisarCatequisandoPorNome("ana").size());
+            assertEquals(1, sistema.pesquisarCatequisandoPorNome("ana", admin).size());
 
             sistema.removerCatequisando("CQS001", admin);
 
-            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
+            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma(admin).isEmpty());
         }
 
         @Test
@@ -175,7 +175,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             sistema.cadastrarCatequisando(semTurma("CQS001", "Ana Clara", "ana.clara"), admin);
 
             assertThrows(TurmaNaoEncontradaException.class,
-                    () -> sistema.pesquisarTurmaPorCatequisando("CQS001"));
+                    () -> sistema.pesquisarTurmaPorCatequisando("CQS001", admin));
         }
     }
 
@@ -190,11 +190,11 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
 
             sistema.transferirCatequisando("CQS001", "CA-01", admin);
 
-            Catequisando dani = sistema.pesquisarCatequisandoPorId("CQS001");
+            Catequisando dani = sistema.pesquisarCatequisandoPorId("CQS001", admin);
             assertFalse(dani.isAguardandoTurma());
             assertEquals("CA-01", dani.getTurma().getIdTurma());
-            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
-            assertEquals(List.of("CQS001"), ids(sistema.pesquisarCatequisandosPorTurma("CA-01")));
+            assertTrue(sistema.pesquisarCatequisandosAguardandoTurma(admin).isEmpty());
+            assertEquals(List.of("CQS001"), ids(sistema.pesquisarCatequisandosPorTurma("CA-01", admin)));
         }
 
         @Test
@@ -209,7 +209,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             assertThrows(IllegalArgumentException.class,
                     () -> sistema.transferirCatequisando("CQS001", "CJ-01", admin));
 
-            assertTrue(sistema.pesquisarCatequisandoPorId("CQS001").isAguardandoTurma());
+            assertTrue(sistema.pesquisarCatequisandoPorId("CQS001", admin).isAguardandoTurma());
         }
 
         @Test
@@ -221,8 +221,8 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
                     List.of(new VinculoResponsavel(paula(), "Mãe")), admin);
             sistema.transferirCatequisando("CQS001", "INF-01", admin);
 
-            assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001").getTurma().getIdTurma());
-            assertEquals("Paula Lima", sistema.pesquisarResponsavelPorId("RESP-PAULA").getNome());
+            assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001", admin).getTurma().getIdTurma());
+            assertEquals("Paula Lima", sistema.pesquisarResponsavelPorId("RESP-PAULA", admin).getNome());
         }
 
         @Test
@@ -232,7 +232,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
 
             sistema.atualizarCatequisando("CQS001", "83900001111", 10, List.of(), admin);
 
-            Catequisando ana = sistema.pesquisarCatequisandoPorId("CQS001");
+            Catequisando ana = sistema.pesquisarCatequisandoPorId("CQS001", admin);
             assertEquals("83900001111", ana.getTelefone());
             assertEquals(10, ana.getIdade());
             assertTrue(ana.isAguardandoTurma());
@@ -246,7 +246,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             assertThrows(TurmaNaoEncontradaException.class,
                     () -> sistema.transferirCatequisando("CQS001", "XX-99", admin));
 
-            assertTrue(sistema.pesquisarCatequisandoPorId("CQS001").isAguardandoTurma());
+            assertTrue(sistema.pesquisarCatequisandoPorId("CQS001", admin).isAguardandoTurma());
         }
 
         @Test
@@ -260,7 +260,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             assertThrows(IllegalArgumentException.class,
                     () -> sistema.transferirCatequisando("CQS001", "CJ-01", admin)); // Jovem exige responsável
 
-            assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS001").getTurma().getIdTurma());
+            assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS001", admin).getTurma().getIdTurma());
         }
     }
 
@@ -333,7 +333,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
                     new Noticia("N2", "Aviso do Crisma Adulto", "Fichas até sexta", TipoNoticia.values()[1], admin, adulto),
                     admin);
             atividades.cadastrarAtividade("ATV-01", "Ler o Evangelho", "Lucas 1", null, "CA-01",
-                    sistema.pesquisarCatequistaPorId("CAT003"));
+                    sistema.pesquisarCatequistaPorId("CAT003", admin));
         }
 
         @Test
@@ -356,7 +356,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
         void ganhaAsPublicacoesDaTurma() {
             sistema.transferirCatequisando("CQS001", "CA-01", admin);
 
-            Catequisando dani = sistema.pesquisarCatequisandoPorId("CQS001");
+            Catequisando dani = sistema.pesquisarCatequisandoPorId("CQS001", admin);
 
             assertEquals(2, sistema.pesquisarNoticiasDisponiveisPara(dani).size());
             assertEquals(1, atividades.pesquisarAtividadesDisponiveisPara(dani).size());
@@ -377,7 +377,7 @@ class SistemaEvangelizareMapAguardandoTurmaTest {
             ana.adicionarResponsavel(paula(), "Mãe");
             sistema.cadastrarCatequisando(ana, admin);
 
-            List<Catequisando> filhos = sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA");
+            List<Catequisando> filhos = sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA", admin);
 
             assertEquals(List.of("CQS002"), ids(filhos));
             assertTrue(filhos.get(0).isAguardandoTurma());

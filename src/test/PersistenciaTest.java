@@ -37,9 +37,10 @@ import service.atividade.AtividadeServiceMap;
 class PersistenciaTest {
 
     // Depois de reiniciar o sistema, o administrador precisa ser o usuário carregado
-    // do banco: o serviço exige que o operador seja a instância cadastrada.
+    // do banco (o serviço exige que o operador seja a instância cadastrada). A busca por
+    // login não precisa de operador, porque acontece antes do login.
     private static Usuario admin(Programa p) {
-        return p.sistema.pesquisarUsuarioPorId("ADM001");
+        return p.sistema.pesquisarUsuarioPorLogin("ADM001");
     }
 
     static {
@@ -138,7 +139,7 @@ class PersistenciaTest {
         void bancoNovo() {
             try (Programa p = abrir()) {
                 assertFalse(p.sistema.existeAdministrador());
-                assertTrue(p.sistema.pesquisarCatequistaPorNome("").isEmpty());
+                assertFalse(p.sistema.existeUsuario("CAT001"), "nenhum usuário foi criado");
             }
 
             assertTrue(arquivo().toFile().exists());
@@ -229,7 +230,7 @@ class PersistenciaTest {
                 assertTrue(p.sistema.autenticarUsuario("RESP-PAULA", "senha123"));
                 assertFalse(p.sistema.autenticarUsuario("CAT001", "errada123"));
 
-                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001");
+                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001", admin(p));
                 assertEquals("Maria Souza", maria.getNome());
                 assertEquals("2015", maria.getAnoDeIngresso());
                 assertEquals(40, maria.getIdade());
@@ -246,9 +247,9 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                assertFalse(p.sistema.pesquisarUsuarioPorId("ADM001").isSenhaProvisoria());
-                assertTrue(p.sistema.pesquisarUsuarioPorId("CAT001").isSenhaProvisoria());
-                assertFalse(p.sistema.pesquisarUsuarioPorId("CAT002").isSenhaProvisoria(), "já trocou a senha");
+                assertFalse(p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)).isSenhaProvisoria());
+                assertTrue(p.sistema.pesquisarUsuarioPorId("CAT001", admin(p)).isSenhaProvisoria());
+                assertFalse(p.sistema.pesquisarUsuarioPorId("CAT002", admin(p)).isSenhaProvisoria(), "já trocou a senha");
                 assertTrue(p.sistema.autenticarUsuario("CAT002", "novaSenha1"));
                 assertFalse(p.sistema.autenticarUsuario("CAT002", "senha123"));
             }
@@ -262,9 +263,9 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                Turma infantil = p.sistema.pesquisarTurmaPorId("INF-01").get(0);
-                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001");
-                Catequisando ana = p.sistema.pesquisarCatequisandoPorId("CQS001");
+                Turma infantil = p.sistema.pesquisarTurmaPorId("INF-01", admin(p)).get(0);
+                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001", admin(p));
+                Catequisando ana = p.sistema.pesquisarCatequisandoPorId("CQS001", admin(p));
 
                 assertEquals(TipoTurma.CATEQUESE, infantil.getTipoTurma());
                 assertSame(maria, infantil.getCatequistas().get(0), "a turma aponta para o MESMO catequista do sistema");
@@ -274,8 +275,8 @@ class PersistenciaTest {
                 assertEquals("Mãe", ana.getParentescoDe("RESP-PAULA"));
                 assertEquals("Pai", ana.getParentescoDe("RESP-JOSE"));
                 assertEquals("RESP-PAULA", ana.getResponsaveis().get(0).getId(), "a ordem dos responsáveis é mantida");
-                assertSame(ana.getResponsaveis().get(0), p.sistema.pesquisarResponsavelPorId("RESP-PAULA"));
-                assertEquals(List.of(ana), p.sistema.pesquisarCatequisandosPorResponsavel("RESP-JOSE"));
+                assertSame(ana.getResponsaveis().get(0), p.sistema.pesquisarResponsavelPorId("RESP-PAULA", admin(p)));
+                assertEquals(List.of(ana), p.sistema.pesquisarCatequisandosPorResponsavel("RESP-JOSE", admin(p)));
             }
         }
 
@@ -285,13 +286,13 @@ class PersistenciaTest {
             try (Programa p = abrir()) {
                 popular(p);
 
-                Turma editada = new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003"));
-                editada.adicionarCatequista(p.sistema.pesquisarCatequistaPorId("CAT001"));
+                Turma editada = new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003", admin(p)));
+                editada.adicionarCatequista(p.sistema.pesquisarCatequistaPorId("CAT001", admin(p)));
                 p.sistema.editarTurma(editada, admin(p));
             }
 
             try (Programa p = abrir()) {
-                List<String> ids = p.sistema.pesquisarTurmaPorId("INF-01").get(0).getCatequistas().stream()
+                List<String> ids = p.sistema.pesquisarTurmaPorId("INF-01", admin(p)).get(0).getCatequistas().stream()
                         .map(Catequista::getId).collect(Collectors.toList());
 
                 assertEquals(List.of("CAT003", "CAT001"), ids);
@@ -305,20 +306,20 @@ class PersistenciaTest {
 
             try (Programa p = abrir()) {
                 popular(p);
-                original.valor = p.sistema.pesquisarNoticiaPorId("N2").getDataPublicacao();
+                original.valor = p.sistema.pesquisarNoticiaPorId("N2", admin(p)).getDataPublicacao();
             }
 
             try (Programa p = abrir()) {
-                Noticia geral = p.sistema.pesquisarNoticiaPorId("N1");
-                Noticia daTurma = p.sistema.pesquisarNoticiaPorId("N2");
+                Noticia geral = p.sistema.pesquisarNoticiaPorId("N1", admin(p));
+                Noticia daTurma = p.sistema.pesquisarNoticiaPorId("N2", admin(p));
 
                 assertEquals("Domingo às 9h — com acentuação!", geral.getConteudo());
                 assertNull(geral.getTurma());
-                assertSame(p.sistema.pesquisarUsuarioPorId("ADM001"), geral.getAutor());
+                assertSame(p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)), geral.getAutor());
                 assertEquals(original.valor, daTurma.getDataPublicacao(), "a data não pode virar a data de hoje");
-                assertSame(p.sistema.pesquisarTurmaPorId("INF-01").get(0), daTurma.getTurma());
+                assertSame(p.sistema.pesquisarTurmaPorId("INF-01", admin(p)).get(0), daTurma.getTurma());
                 assertEquals(Set.of("N1", "N2"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(
-                        p.sistema.pesquisarUsuarioPorId("ADM001"))));
+                        p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)))));
             }
         }
 
@@ -330,18 +331,18 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                Atividade comPrazo = p.atividades.pesquisarAtividadePorId("ATV-01");
-                Atividade semPrazo = p.atividades.pesquisarAtividadePorId("ATV-02");
+                Atividade comPrazo = p.atividades.pesquisarAtividadePorId("ATV-01", admin(p));
+                Atividade semPrazo = p.atividades.pesquisarAtividadePorId("ATV-02", admin(p));
 
                 assertEquals(LocalDate.now().plusDays(10), comPrazo.getPrazo());
                 assertNull(semPrazo.getPrazo());
                 assertEquals("Rezar o terço", comPrazo.getTitulo());
-                assertSame(p.sistema.pesquisarCatequistaPorId("CAT001"), comPrazo.getAutor());
+                assertSame(p.sistema.pesquisarCatequistaPorId("CAT001", admin(p)), comPrazo.getAutor());
 
-                Catequisando ana = p.sistema.pesquisarCatequisandoPorId("CQS001");
+                Catequisando ana = p.sistema.pesquisarCatequisandoPorId("CQS001", admin(p));
                 assertEquals(Set.of("ATV-01", "ATV-02"), idsDeAtividades(p.atividades.pesquisarAtividadesDisponiveisPara(ana)));
                 assertTrue(p.atividades.pesquisarAtividadesDisponiveisPara(
-                        p.sistema.pesquisarCatequistaPorId("CAT002")).isEmpty());
+                        p.sistema.pesquisarCatequistaPorId("CAT002", admin(p))).isEmpty());
             }
         }
 
@@ -353,8 +354,8 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                assertEquals("João Pereira", p.sistema.pesquisarCatequistaPorId("CAT002").getNome());
-                assertEquals("Domingo às 9h — com acentuação!", p.sistema.pesquisarNoticiaPorId("N1").getConteudo());
+                assertEquals("João Pereira", p.sistema.pesquisarCatequistaPorId("CAT002", admin(p)).getNome());
+                assertEquals("Domingo às 9h — com acentuação!", p.sistema.pesquisarNoticiaPorId("N1", admin(p)).getConteudo());
             }
         }
 
@@ -363,8 +364,6 @@ class PersistenciaTest {
             java.time.LocalDateTime valor;
         }
     }
-
-    // =====================================================================
 
     @Nested
     @DisplayName("Alterações são gravadas")
@@ -377,37 +376,37 @@ class PersistenciaTest {
                 popular(p);
 
                 p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014", admin(p));
-                p.sistema.redefinirSenha("CAT003", "temporaria", p.sistema.pesquisarUsuarioPorId("ADM001"));
+                p.sistema.redefinirSenha("CAT003", "temporaria", p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)));
                 p.sistema.transferirCatequisando("CQS001", "CJ-01", admin(p));
                 p.sistema.atualizarCatequisando("CQS001", "83900002222", 10, List.of(
-                        new VinculoResponsavel(p.sistema.pesquisarResponsavelPorId("RESP-JOSE"), "Pai")), admin(p));
-                p.sistema.removerNoticia("N2", p.sistema.pesquisarUsuarioPorId("ADM001"));
+                        new VinculoResponsavel(p.sistema.pesquisarResponsavelPorId("RESP-JOSE", admin(p)), "Pai")), admin(p));
+                p.sistema.removerNoticia("N2", p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)));
                 p.atividades.atualizarAtividade("ATV-01", "Novo título", "Nova descrição", null,
-                        p.sistema.pesquisarCatequistaPorId("CAT001"));
-                p.atividades.removerAtividade("ATV-02", p.sistema.pesquisarUsuarioPorId("ADM001"));
+                        p.sistema.pesquisarCatequistaPorId("CAT001", admin(p)));
+                p.atividades.removerAtividade("ATV-02", p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)));
             }
 
             try (Programa p = abrir()) {
-                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001");
+                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001", admin(p));
                 assertEquals("83900001111", maria.getTelefone());
                 assertEquals("2014", maria.getAnoDeIngresso());
 
                 assertTrue(p.sistema.autenticarUsuario("CAT003", "temporaria"));
-                assertTrue(p.sistema.pesquisarUsuarioPorId("CAT003").isSenhaProvisoria());
+                assertTrue(p.sistema.pesquisarUsuarioPorId("CAT003", admin(p)).isSenhaProvisoria());
 
-                Catequisando ana = p.sistema.pesquisarCatequisandoPorId("CQS001");
+                Catequisando ana = p.sistema.pesquisarCatequisandoPorId("CQS001", admin(p));
                 assertEquals("CJ-01", ana.getTurma().getIdTurma());
                 assertEquals("83900002222", ana.getTelefone());
                 assertEquals(10, ana.getIdade());
                 assertEquals(1, ana.getResponsaveis().size());
                 assertEquals("RESP-JOSE", ana.getResponsaveis().get(0).getId());
 
-                assertThrows(exception.NoticiaNaoEncontradaException.class, () -> p.sistema.pesquisarNoticiaPorId("N2"));
+                assertThrows(exception.NoticiaNaoEncontradaException.class, () -> p.sistema.pesquisarNoticiaPorId("N2", admin(p)));
 
-                Atividade atv = p.atividades.pesquisarAtividadePorId("ATV-01");
+                Atividade atv = p.atividades.pesquisarAtividadePorId("ATV-01", admin(p));
                 assertEquals("Novo título", atv.getTitulo());
                 assertNull(atv.getPrazo());
-                assertThrows(exception.AtividadeNaoEncontradaException.class, () -> p.atividades.pesquisarAtividadePorId("ATV-02"));
+                assertThrows(exception.AtividadeNaoEncontradaException.class, () -> p.atividades.pesquisarAtividadePorId("ATV-02", admin(p)));
             }
         }
 
@@ -421,9 +420,9 @@ class PersistenciaTest {
 
             try (Programa p = abrir()) {
                 assertThrows(exception.CatequisandoNaoEncontradoException.class,
-                        () -> p.sistema.pesquisarCatequisandoPorId("CQS001"));
+                        () -> p.sistema.pesquisarCatequisandoPorId("CQS001", admin(p)));
                 assertTrue(p.sistema.autenticarUsuario("RESP-PAULA", "senha123"));
-                assertTrue(p.sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA").isEmpty());
+                assertTrue(p.sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA", admin(p)).isEmpty());
             }
         }
 
@@ -456,7 +455,7 @@ class PersistenciaTest {
                 p.sistema.atualizarCatequista("CAT001", "83900001111", 41, "2014", admin(p));
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
 
-                p.sistema.pesquisarCatequistaPorId("CAT001");
+                p.sistema.pesquisarCatequistaPorId("CAT001", admin(p));
                 p.sistema.autenticarUsuario("ADM001", "admin1234");
                 assertThrows(IllegalArgumentException.class, () -> p.sistema.cadastrarCatequista(
                         new Catequista("CAT001", "Duplicada", "83900000009", 30, "senha123", "2024"), admin(p)));
@@ -466,7 +465,7 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                assertEquals("Maria Souza", p.sistema.pesquisarCatequistaPorId("CAT001").getNome(),
+                assertEquals("Maria Souza", p.sistema.pesquisarCatequistaPorId("CAT001", admin(p)).getNome(),
                         "a tentativa de cadastro duplicado não mexeu na Maria");
             }
         }
@@ -477,7 +476,7 @@ class PersistenciaTest {
             try (Programa p = abrir()) {
                 popular(p);
 
-                assertThrows(CatequistaNaoEncontradoException.class, () -> p.sistema.pesquisarCatequistaPorId("NAO-EXISTE"));
+                assertThrows(CatequistaNaoEncontradoException.class, () -> p.sistema.pesquisarCatequistaPorId("NAO-EXISTE", admin(p)));
                 assertThrows(CatequistaNaoEncontradoException.class,
                         () -> p.sistema.atualizarCatequista("NAO-EXISTE", "83900001111", 41, "2014", admin(p)));
                 IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
@@ -486,8 +485,6 @@ class PersistenciaTest {
             }
         }
     }
-
-    // =====================================================================
 
     @Nested
     @DisplayName("Integridade: o que depende de algo que saiu também sai")
@@ -498,8 +495,8 @@ class PersistenciaTest {
         void removerTurma() {
             try (Programa p = abrir()) {
                 popular(p);
-                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorId("ADM001");
-                Catequista rosa = p.sistema.pesquisarCatequistaPorId("CAT003");
+                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorLogin("ADM001");
+                Catequista rosa = p.sistema.pesquisarCatequistaPorId("CAT003", admin);
                 Turma nova = new Turma("NOVA-01", TipoTurma.CRISMA_ADULTO, rosa);
                 p.sistema.cadastrarTurma(nova, admin);
                 p.sistema.cadastrarNoticia(new Noticia("N3", "Da nova", "c", TipoNoticia.values()[0], rosa, nova), rosa);
@@ -512,7 +509,7 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorId("ADM001");
+                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorLogin("ADM001");
 
                 assertEquals(Set.of("N1", "N2"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(admin)));
                 assertEquals(Set.of("ATV-01", "ATV-02"), idsDeAtividades(p.atividades.pesquisarAtividadesDisponiveisPara(admin)));
@@ -524,10 +521,10 @@ class PersistenciaTest {
         void removerCatequista() {
             try (Programa p = abrir()) {
                 popular(p);
-                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorId("ADM001");
+                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorLogin("ADM001");
 
                 // Maria sai da turma INF-01 (que passa a ser da Rosa) e depois é removida.
-                p.sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003")), admin);
+                p.sistema.editarTurma(new Turma("INF-01", TipoTurma.CATEQUESE, p.sistema.pesquisarCatequistaPorId("CAT003", admin)), admin);
                 p.sistema.removerCatequista("CAT001", admin);
 
                 assertEquals(Set.of("N1"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(admin)),
@@ -537,11 +534,11 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorId("ADM001");
+                Administrador admin = (Administrador) p.sistema.pesquisarUsuarioPorLogin("ADM001");
 
                 assertEquals(Set.of("N1"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(admin)));
                 assertTrue(p.atividades.pesquisarAtividadesDisponiveisPara(admin).isEmpty());
-                assertTrue(p.sistema.pesquisarCatequistaPorNome("Maria").isEmpty());
+                assertTrue(p.sistema.pesquisarCatequistaPorNome("Maria", admin).isEmpty());
             }
         }
 
@@ -568,9 +565,9 @@ class PersistenciaTest {
 
             try (Programa p = abrir()) {
                 assertTrue(p.sistema.autenticarUsuario("ADM001", "admin1234"), "os dados antigos continuam intactos");
-                assertNull(p.sistema.pesquisarUsuarioPorId("ADM999"));
+                assertNull(p.sistema.pesquisarUsuarioPorId("ADM999", admin(p)));
                 assertEquals(Set.of("N1", "N2"), idsDeNoticias(p.sistema.pesquisarNoticiasDisponiveisPara(
-                        p.sistema.pesquisarUsuarioPorId("ADM001"))));
+                        admin(p))));
             }
         }
     }
@@ -657,9 +654,9 @@ class PersistenciaTest {
 
             try (Programa p = abrir()) {
                 assertTrue(p.sistema.existeAdministrador());
-                assertEquals("ADM001", p.sistema.pesquisarUsuarioPorId("ADM001").getLogin(), "o login do usuário antigo é o ID dele");
+                assertEquals("ADM001", p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)).getLogin(), "o login do usuário antigo é o ID dele");
                 assertTrue(p.sistema.autenticarUsuario("ADM001", "admin1234"));
-                assertTrue(p.sistema.pesquisarUsuarioPorId("ADM001").ehAdministrador());
+                assertTrue(p.sistema.pesquisarUsuarioPorId("ADM001", admin(p)).ehAdministrador());
 
                 // um cadastro novo, já no esquema novo
                 Catequista lucia = new Catequista("id-lucia", "Lúcia Reis", "83900000000", 30, "K7M2-9QXA", "2020");
@@ -696,11 +693,11 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001");
+                Catequista maria = p.sistema.pesquisarCatequistaPorId("CAT001", admin(p));
 
                 assertTrue(maria.isCoordenador());
                 assertTrue(maria.ehAdministrador());
-                assertFalse(p.sistema.pesquisarCatequistaPorId("CAT002").isCoordenador());
+                assertFalse(p.sistema.pesquisarCatequistaPorId("CAT002", admin(p)).isCoordenador());
 
                 // como administrador, ele pode ver o resumo de qualquer turma
                 assertEquals(1, p.sistema.resumirTurma("CJ-01", maria).getCatequistas().size());
@@ -717,7 +714,7 @@ class PersistenciaTest {
             }
 
             try (Programa p = abrir()) {
-                assertFalse(p.sistema.pesquisarCatequistaPorId("CAT001").isCoordenador());
+                assertFalse(p.sistema.pesquisarCatequistaPorId("CAT001", admin(p)).isCoordenador());
             }
         }
 
@@ -772,10 +769,10 @@ class PersistenciaTest {
         }
 
         try (Programa p = abrir()) {
-            assertEquals(30, p.sistema.pesquisarCatequistaPorNome("Catequista").size());
+            assertEquals(30, p.sistema.pesquisarCatequistaPorNome("Catequista", admin(p)).size());
 
             for (String id : idsEsperados) {
-                assertNotNull(p.sistema.pesquisarCatequistaPorId(id), id);
+                assertNotNull(p.sistema.pesquisarCatequistaPorId(id, admin(p)), id);
             }
         }
     }

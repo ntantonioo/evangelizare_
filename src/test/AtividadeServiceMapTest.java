@@ -44,7 +44,7 @@ class AtividadeServiceMapTest {
         atividades = new AtividadeServiceMap(sistema, RELOGIO);
 
         admin = new Administrador("ADM001", "Administrador", "83999999999", 30, "admin123");
-        sistema.cadastrarAdministrador(admin);
+        sistema.cadastrarAdministradorInicial(admin);
 
         maria = catequista("CAT001", "Maria Souza");
         joao = catequista("CAT002", "João Pereira");
@@ -52,7 +52,7 @@ class AtividadeServiceMapTest {
         pedro = catequista("CAT004", "Pedro Alves");
         lucia = catequista("CAT005", "Lúcia Reis");
         for (Catequista c : List.of(maria, joao, rosa, pedro, lucia)) {
-            sistema.cadastrarCatequista(c);
+            sistema.cadastrarCatequista(c, admin);
         }
 
         infantil = new Turma("INF-01", TipoTurma.CATEQUESE, maria);
@@ -60,13 +60,13 @@ class AtividadeServiceMapTest {
         dupla = new Turma("DUO-01", TipoTurma.CRISMA_ADULTO, rosa);
         dupla.adicionarCatequista(pedro);
         for (Turma t : List.of(infantil, jovem, dupla)) {
-            sistema.cadastrarTurma(t);
+            sistema.cadastrarTurma(t, admin);
         }
 
         alunoInfantil = catequisando("CQS001", infantil);
         alunoJovem = catequisando("CQS002", jovem);
-        sistema.cadastrarCatequisando(alunoInfantil);
-        sistema.cadastrarCatequisando(alunoJovem);
+        sistema.cadastrarCatequisando(alunoInfantil, admin);
+        sistema.cadastrarCatequisando(alunoJovem, admin);
     }
 
     private static Catequista catequista(String id, String nome) {
@@ -101,7 +101,7 @@ class AtividadeServiceMapTest {
         void publicaParaPropriaTurma() {
             Atividade a = publicar("ATV-01", maria, "INF-01", HOJE.plusDays(7));
 
-            assertSame(a, atividades.pesquisarAtividadePorId("ATV-01"));
+            assertSame(a, atividades.pesquisarAtividadePorId("ATV-01", admin));
             assertSame(maria, a.getAutor());
             assertSame(infantil, a.getTurma());
             assertEquals(HOJE, a.getDataPublicacao());
@@ -122,7 +122,7 @@ class AtividadeServiceMapTest {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                     () -> publicar("ATV-02", maria, "INF-01", HOJE.minusDays(1)));
             assertMensagemContem(e, "passado");
-            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("ATV-02"));
+            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("ATV-02", admin));
         }
 
         @Test
@@ -190,7 +190,7 @@ class AtividadeServiceMapTest {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                     () -> atividades.cadastrarAtividade("ATV-01", "Outro título", "Outra descrição", null, "INF-01", maria));
             assertMensagemContem(e, "Já existe");
-            assertEquals("Título ATV-01", atividades.pesquisarAtividadePorId("ATV-01").getTitulo());
+            assertEquals("Título ATV-01", atividades.pesquisarAtividadePorId("ATV-01", admin).getTitulo());
         }
 
         @Test
@@ -217,7 +217,7 @@ class AtividadeServiceMapTest {
 
             atividades.atualizarAtividade("ATV-01", "Novo título", "Nova descrição", HOJE.plusDays(14), maria);
 
-            Atividade a = atividades.pesquisarAtividadePorId("ATV-01");
+            Atividade a = atividades.pesquisarAtividadePorId("ATV-01", admin);
             assertEquals("Novo título", a.getTitulo());
             assertEquals("Nova descrição", a.getDescricao());
             assertEquals(HOJE.plusDays(14), a.getPrazo());
@@ -230,7 +230,7 @@ class AtividadeServiceMapTest {
 
             atividades.atualizarAtividade("ATV-01", "Título", "Descrição", null, maria);
 
-            assertNull(atividades.pesquisarAtividadePorId("ATV-01").getPrazo());
+            assertNull(atividades.pesquisarAtividadePorId("ATV-01", admin).getPrazo());
         }
 
         @Test
@@ -245,7 +245,7 @@ class AtividadeServiceMapTest {
                     () -> atividades.atualizarAtividade("ATV-01", "X", "Y", null, admin));
             assertThrows(IllegalArgumentException.class,
                     () -> atividades.atualizarAtividade("ATV-01", "X", "Y", null, alunoInfantil));
-            assertEquals("Título ATV-01", atividades.pesquisarAtividadePorId("ATV-01").getTitulo());
+            assertEquals("Título ATV-01", atividades.pesquisarAtividadePorId("ATV-01", admin).getTitulo());
         }
 
         @Test
@@ -256,7 +256,7 @@ class AtividadeServiceMapTest {
             assertThrows(IllegalArgumentException.class,
                     () -> atividades.atualizarAtividade("ATV-01", "Novo título", "Nova descrição", HOJE.minusDays(1), maria));
 
-            Atividade a = atividades.pesquisarAtividadePorId("ATV-01");
+            Atividade a = atividades.pesquisarAtividadePorId("ATV-01", admin);
             assertEquals("Título ATV-01", a.getTitulo());
             assertEquals(HOJE.plusDays(7), a.getPrazo());
         }
@@ -280,7 +280,7 @@ class AtividadeServiceMapTest {
 
             atividades.removerAtividade("ATV-01", maria);
 
-            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("ATV-01"));
+            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("ATV-01", admin));
         }
 
         @Test
@@ -302,7 +302,7 @@ class AtividadeServiceMapTest {
                     () -> atividades.removerAtividade("ATV-01", joao));
             assertMensagemContem(e, "Somente o administrador ou o catequista que publicou");
             assertThrows(IllegalArgumentException.class, () -> atividades.removerAtividade("ATV-01", alunoInfantil));
-            assertNotNull(atividades.pesquisarAtividadePorId("ATV-01"));
+            assertNotNull(atividades.pesquisarAtividadePorId("ATV-01", admin));
         }
 
         @Test
@@ -316,9 +316,9 @@ class AtividadeServiceMapTest {
         void pesquisaPorId() {
             Atividade a = publicar("ATV-01", maria, "INF-01", null);
 
-            assertSame(a, atividades.pesquisarAtividadePorId("  ATV-01 "));
-            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("NAO-EXISTE"));
-            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId(null));
+            assertSame(a, atividades.pesquisarAtividadePorId("  ATV-01 ", admin));
+            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId("NAO-EXISTE", admin));
+            assertThrows(AtividadeNaoEncontradaException.class, () -> atividades.pesquisarAtividadePorId(null, admin));
         }
     }
 
@@ -360,7 +360,7 @@ class AtividadeServiceMapTest {
         @Test
         @DisplayName("depois de transferido, o catequisando passa a ver as da nova turma")
         void transferidoVeNovaTurma() {
-            sistema.transferirCatequisando("CQS001", "CJ-01");
+            sistema.transferirCatequisando("CQS001", "CJ-01", admin);
 
             assertEquals(List.of("JOV-A"), ids(atividades.pesquisarAtividadesDisponiveisPara(alunoInfantil)));
         }
@@ -375,8 +375,8 @@ class AtividadeServiceMapTest {
         @Test
         @DisplayName("turma removida: some para catequista e catequisando, o administrador ainda vê")
         void turmaRemovida() {
-            sistema.removerCatequisando("CQS002");
-            sistema.removerTurma("CJ-01");
+            sistema.removerCatequisando("CQS002", admin);
+            sistema.removerTurma("CJ-01", admin);
 
             assertTrue(atividades.pesquisarAtividadesDisponiveisPara(joao).isEmpty());
             assertEquals(4, atividades.pesquisarAtividadesDisponiveisPara(admin).size());

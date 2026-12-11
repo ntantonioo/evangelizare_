@@ -23,7 +23,7 @@ class PersistenciaAguardandoTurmaTest {
 
     // O serviço exige que o operador seja o usuário cadastrado (a instância carregada do banco).
     private static Usuario admin(PersistenciaTest.Programa p) {
-        return p.sistema.pesquisarUsuarioPorId("ADM001");
+        return p.sistema.pesquisarUsuarioPorLogin("ADM001");
     }
 
     static {
@@ -96,7 +96,7 @@ class PersistenciaAguardandoTurmaTest {
         }
 
         try (PersistenciaTest.Programa p = abrir()) {
-            List<Catequisando> aguardando = p.sistema.pesquisarCatequisandosAguardandoTurma();
+            List<Catequisando> aguardando = p.sistema.pesquisarCatequisandosAguardandoTurma(admin(p));
 
             assertEquals(List.of("CQS001"),
                     aguardando.stream().map(Catequisando::getId).collect(Collectors.toList()));
@@ -123,8 +123,8 @@ class PersistenciaAguardandoTurmaTest {
         }
 
         try (PersistenciaTest.Programa p = abrir()) {
-            assertTrue(p.sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
-            assertEquals("CA-01", p.sistema.pesquisarCatequisandoPorId("CQS002").getTurma().getIdTurma());
+            assertTrue(p.sistema.pesquisarCatequisandosAguardandoTurma(admin(p)).isEmpty());
+            assertEquals("CA-01", p.sistema.pesquisarCatequisandoPorId("CQS002", admin(p)).getTurma().getIdTurma());
         }
     }
 
@@ -138,8 +138,8 @@ class PersistenciaAguardandoTurmaTest {
         }
 
         try (PersistenciaTest.Programa p = abrir()) {
-            assertTrue(p.sistema.pesquisarCatequisandosAguardandoTurma().isEmpty());
-            assertNull(p.sistema.pesquisarUsuarioPorId("CQS001"));
+            assertTrue(p.sistema.pesquisarCatequisandosAguardandoTurma(admin(p)).isEmpty());
+            assertNull(p.sistema.pesquisarUsuarioPorId("CQS001", admin(p)));
         }
     }
 
@@ -153,7 +153,7 @@ class PersistenciaAguardandoTurmaTest {
             // registrar a criança e a mãe grava duas linhas de usuário e uma de vínculo
             assertEquals(3, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
 
-            p.sistema.pesquisarCatequisandosAguardandoTurma();
+            p.sistema.pesquisarCatequisandosAguardandoTurma(admin(p));
 
             assertEquals(3, p.repositorio.linhasAlteradasNaUltimaSincronizacao(),
                     "continua sendo a gravação anterior");

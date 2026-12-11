@@ -93,7 +93,7 @@ class SistemaEvangelizareMapSenhaTest {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                     () -> sistema.cadastrarAdministradorInicial(outro));
             assertMensagemContem(e, "só pode ser criado quando ainda não há administradores");
-            assertNull(sistema.pesquisarUsuarioPorId("ADM002"));
+            assertNull(sistema.pesquisarUsuarioPorId("ADM002", admin));
         }
 
         @Test
@@ -108,7 +108,7 @@ class SistemaEvangelizareMapSenhaTest {
             assertThrows(IllegalArgumentException.class, () -> novo.cadastrarAdministradorInicial(null));
 
             assertFalse(novo.existeAdministrador());
-            assertNull(novo.pesquisarUsuarioPorId("ADM001"));
+            assertFalse(novo.existeUsuario("ADM001"));
         }
 
         @Test

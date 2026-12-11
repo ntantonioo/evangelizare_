@@ -114,7 +114,7 @@ class SistemaEvangelizareMapAcessoTest {
         @Test
         @DisplayName("sem login definido, vale o ID (para quem foi criado de forma simples)")
         void loginPadraoEhOId() {
-            assertEquals("CAT001", sistema.pesquisarCatequistaPorId("CAT001").getLogin());
+            assertEquals("CAT001", sistema.pesquisarCatequistaPorId("CAT001", admin).getLogin());
             assertTrue(sistema.autenticarUsuario("CAT001", "senha123"));
         }
 
@@ -128,7 +128,7 @@ class SistemaEvangelizareMapAcessoTest {
                 assertTrue(e.getMessage().contains("nome de usuário") || e.getMessage().contains("ID"), e.getMessage());
             }
 
-            assertTrue(sistema.pesquisarCatequistaPorNome("Nome").isEmpty(), "nenhum cadastro inválido pode ter sido salvo");
+            assertTrue(sistema.pesquisarCatequistaPorNome("Nome", admin).isEmpty(), "nenhum cadastro inválido pode ter sido salvo");
         }
 
         @Test
@@ -140,14 +140,14 @@ class SistemaEvangelizareMapAcessoTest {
                     () -> sistema.cadastrarCatequista(catequistaComLogin("ID-B", "LUCIA.REIS", "Outra Lúcia", "ZZZZ-2222"), admin));
             assertMensagemContem(e, "nome de usuário");
 
-            assertNull(sistema.pesquisarUsuarioPorId("ID-B"));
+            assertNull(sistema.pesquisarUsuarioPorId("ID-B", admin));
             assertTrue(sistema.autenticarUsuario("lucia.reis", "K7M2-9QXA"));
         }
 
         @Test
         @DisplayName("pesquisa por login ignora maiúsculas e espaços; inexistente ou nulo devolve null")
         void pesquisaPorLogin() {
-            assertSame(sistema.pesquisarUsuarioPorId("CAT001"), sistema.pesquisarUsuarioPorLogin(" cat001 "));
+            assertSame(sistema.pesquisarUsuarioPorId("CAT001", admin), sistema.pesquisarUsuarioPorLogin(" cat001 "));
             assertNull(sistema.pesquisarUsuarioPorLogin("nao.existe"));
             assertNull(sistema.pesquisarUsuarioPorLogin(null));
         }
@@ -169,13 +169,13 @@ class SistemaEvangelizareMapAcessoTest {
         @Test
         @DisplayName("pesquisa de usuários e responsáveis por parte do nome, em ordem alfabética")
         void pesquisaPorNome() {
-            assertEquals(List.of("Paula Lima"), sistema.pesquisarResponsavelPorNome("paula").stream()
+            assertEquals(List.of("Paula Lima"), sistema.pesquisarResponsavelPorNome("paula", admin).stream()
                     .map(Responsavel::getNome).toList());
-            assertTrue(sistema.pesquisarResponsavelPorNome("zzz").isEmpty());
+            assertTrue(sistema.pesquisarResponsavelPorNome("zzz", admin).isEmpty());
 
-            List<String> comLima = sistema.pesquisarUsuarioPorNome("lima").stream().map(Usuario::getNome).toList();
+            List<String> comLima = sistema.pesquisarUsuarioPorNome("lima", admin).stream().map(Usuario::getNome).toList();
             assertEquals(List.of("Paula Lima", "Rosa Lima"), comLima);
-            assertTrue(sistema.pesquisarUsuarioPorNome("").size() >= 8, "texto vazio lista todos");
+            assertTrue(sistema.pesquisarUsuarioPorNome("", admin).size() >= 8, "texto vazio lista todos");
         }
     }
 
@@ -288,9 +288,9 @@ class SistemaEvangelizareMapAcessoTest {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
             assertMensagemContem(e, "repete");
 
-            assertNull(sistema.pesquisarUsuarioPorId("CQS100"));
-            assertNull(sistema.pesquisarUsuarioPorId("R-A"));
-            assertNull(sistema.pesquisarUsuarioPorId("R-B"));
+            assertNull(sistema.pesquisarUsuarioPorId("CQS100", admin));
+            assertNull(sistema.pesquisarUsuarioPorId("R-A", admin));
+            assertNull(sistema.pesquisarUsuarioPorId("R-B", admin));
         }
 
         @Test
@@ -301,8 +301,8 @@ class SistemaEvangelizareMapAcessoTest {
 
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
 
-            assertNull(sistema.pesquisarUsuarioPorId("CQS101"));
-            assertNull(sistema.pesquisarUsuarioPorId("R-C"));
+            assertNull(sistema.pesquisarUsuarioPorId("CQS101", admin));
+            assertNull(sistema.pesquisarUsuarioPorId("R-C", admin));
         }
 
         @Test
@@ -313,7 +313,7 @@ class SistemaEvangelizareMapAcessoTest {
             c.adicionarResponsavel(responsavel("r-d", "pai.dois", "Pai Dois"), "Tio");
 
             assertThrows(IllegalArgumentException.class, () -> sistema.cadastrarCatequisando(c, admin));
-            assertNull(sistema.pesquisarUsuarioPorId("R-D"));
+            assertNull(sistema.pesquisarUsuarioPorId("R-D", admin));
         }
 
         @Test
@@ -361,7 +361,7 @@ class SistemaEvangelizareMapAcessoTest {
             sistema.redefinirSenha("CQS001", "CODE-2222", admin);
 
             assertTrue(sistema.autenticarUsuario("CQS001", "CODE-2222"));
-            assertTrue(sistema.pesquisarUsuarioPorId("CQS001").isSenhaProvisoria(), "terá de criar a própria senha");
+            assertTrue(sistema.pesquisarUsuarioPorId("CQS001", admin).isSenhaProvisoria(), "terá de criar a própria senha");
         }
 
         @Test

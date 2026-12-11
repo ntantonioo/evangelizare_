@@ -18,6 +18,12 @@ import exception.AcessoNegadoException;
 import model.*;
 import service.SistemaEvangelizareMap;
 
+/**
+ * Permissões por operação, conferidas pelo próprio serviço (e não pelas telas).
+ *
+ * Administrador e coordenador mexem em tudo. O catequista só mexe nos catequisandos
+ * da turma dele. Catequisando e responsável não alteram dados.
+ */
 class SistemaEvangelizareMapPermissoesTest {
 
     static {
@@ -106,15 +112,15 @@ class SistemaEvangelizareMapPermissoesTest {
     }
 
     private void assertNadaMudou() {
-        assertNull(sistema.pesquisarUsuarioPorId("ADM002"));
-        assertNull(sistema.pesquisarUsuarioPorId("CAT009"));
-        assertEquals("83988880001", sistema.pesquisarCatequistaPorId("CAT001").getTelefone());
-        assertNotNull(sistema.pesquisarCatequistaPorId("CAT003"));
-        assertDoesNotThrow(() -> sistema.pesquisarTurmaPorId("INF-01")); // a turma continua cadastrada
+        assertNull(sistema.pesquisarUsuarioPorId("ADM002", admin));
+        assertNull(sistema.pesquisarUsuarioPorId("CAT009", admin));
+        assertEquals("83988880001", sistema.pesquisarCatequistaPorId("CAT001", admin).getTelefone());
+        assertNotNull(sistema.pesquisarCatequistaPorId("CAT003", admin));
+        assertDoesNotThrow(() -> sistema.pesquisarTurmaPorId("INF-01", admin)); // a turma continua cadastrada
         assertThrows(exception.TurmaNaoEncontradaException.class,
-                () -> sistema.pesquisarTurmaPorId("CA-01"));
-        assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001").getTurma().getIdTurma());
-        assertTrue(sistema.pesquisarCatequisandoPorId("CQS003").isAguardandoTurma());
+                () -> sistema.pesquisarTurmaPorId("CA-01", admin));
+        assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001", admin).getTurma().getIdTurma());
+        assertTrue(sistema.pesquisarCatequisandoPorId("CQS003", admin).isAguardandoTurma());
     }
 
     @Nested
@@ -176,11 +182,11 @@ class SistemaEvangelizareMapPermissoesTest {
             sistema.transferirCatequisando("CQS003", "CA-01", admin);
             sistema.removerCatequista("CAT009", admin); // sem turma, pode sair
 
-            assertEquals("83900001111", sistema.pesquisarCatequistaPorId("CAT001").getTelefone());
-            assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS003").getTurma().getIdTurma());
-            assertNotNull(sistema.pesquisarUsuarioPorId("ADM002"));
+            assertEquals("83900001111", sistema.pesquisarCatequistaPorId("CAT001", admin).getTelefone());
+            assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS003", admin).getTurma().getIdTurma());
+            assertNotNull(sistema.pesquisarUsuarioPorId("ADM002", admin));
             assertThrows(exception.CatequistaNaoEncontradoException.class,
-                    () -> sistema.pesquisarCatequistaPorId("CAT009"));
+                    () -> sistema.pesquisarCatequistaPorId("CAT009", admin));
         }
 
         @Test
@@ -191,8 +197,8 @@ class SistemaEvangelizareMapPermissoesTest {
             sistema.cadastrarTurma(new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa), coordenador);
             sistema.transferirCatequisando("CQS003", "CA-01", coordenador);
 
-            assertNotNull(sistema.pesquisarCatequistaPorId("CAT009"));
-            assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS003").getTurma().getIdTurma());
+            assertNotNull(sistema.pesquisarCatequistaPorId("CAT009", admin));
+            assertEquals("CA-01", sistema.pesquisarCatequisandoPorId("CQS003", admin).getTurma().getIdTurma());
         }
 
         @Test
@@ -214,15 +220,15 @@ class SistemaEvangelizareMapPermissoesTest {
         @DisplayName("na própria turma ele cadastra, altera e remove")
         void naPropriaTurma() {
             sistema.cadastrarCatequisando(novo("CQS010", "novo.dez", infantil, paula), maria);
-            assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS010").getTurma().getIdTurma());
+            assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS010", admin).getTurma().getIdTurma());
 
             sistema.atualizarCatequisando("CQS010", "83900001234", 11,
                     List.of(new VinculoResponsavel(paula, "Mãe")), maria);
-            assertEquals("83900001234", sistema.pesquisarCatequisandoPorId("CQS010").getTelefone());
+            assertEquals("83900001234", sistema.pesquisarCatequisandoPorId("CQS010", admin).getTelefone());
 
             sistema.removerCatequisando("CQS010", maria);
             assertThrows(exception.CatequisandoNaoEncontradoException.class,
-                    () -> sistema.pesquisarCatequisandoPorId("CQS010"));
+                    () -> sistema.pesquisarCatequisandoPorId("CQS010", admin));
         }
 
         @Test
@@ -233,7 +239,7 @@ class SistemaEvangelizareMapPermissoesTest {
             sistema.atualizarCatequisando("CQS002", "83900003333", 17,
                     List.of(new VinculoResponsavel(jose, "Pai")), lia);
 
-            assertEquals("83900003333", sistema.pesquisarCatequisandoPorId("CQS002").getTelefone());
+            assertEquals("83900003333", sistema.pesquisarCatequisandoPorId("CQS002", admin).getTelefone());
         }
 
         @Test
@@ -248,8 +254,8 @@ class SistemaEvangelizareMapPermissoesTest {
                     () -> sistema.removerCatequisando("CQS002", maria));
 
             assertThrows(exception.CatequisandoNaoEncontradoException.class,
-                    () -> sistema.pesquisarCatequisandoPorId("CQS010"));
-            assertEquals("83966660002", sistema.pesquisarCatequisandoPorId("CQS002").getTelefone());
+                    () -> sistema.pesquisarCatequisandoPorId("CQS010", admin));
+            assertEquals("83966660002", sistema.pesquisarCatequisandoPorId("CQS002", admin).getTelefone());
         }
 
         @Test
@@ -262,9 +268,9 @@ class SistemaEvangelizareMapPermissoesTest {
             assertThrows(AcessoNegadoException.class,
                     () -> sistema.removerCatequisando("CQS003", maria));
 
-            assertTrue(sistema.pesquisarCatequisandoPorId("CQS003").isAguardandoTurma());
+            assertTrue(sistema.pesquisarCatequisandoPorId("CQS003", admin).isAguardandoTurma());
             assertThrows(exception.CatequisandoNaoEncontradoException.class,
-                    () -> sistema.pesquisarCatequisandoPorId("CQS010"));
+                    () -> sistema.pesquisarCatequisandoPorId("CQS010", admin));
         }
 
         @Test
@@ -275,7 +281,7 @@ class SistemaEvangelizareMapPermissoesTest {
             assertThrows(AcessoNegadoException.class,
                     () -> sistema.transferirCatequisando("CQS001", "CJ-01", maria));
 
-            assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001").getTurma().getIdTurma());
+            assertEquals("INF-01", sistema.pesquisarCatequisandoPorId("CQS001", admin).getTurma().getIdTurma());
         }
 
         @Test
@@ -291,8 +297,8 @@ class SistemaEvangelizareMapPermissoesTest {
                         () -> sistema.removerCatequisando("CQS001", op));
             }
 
-            assertNotNull(sistema.pesquisarCatequisandoPorId("CQS001"));
-            assertEquals("83966660001", sistema.pesquisarCatequisandoPorId("CQS001").getTelefone());
+            assertNotNull(sistema.pesquisarCatequisandoPorId("CQS001", admin));
+            assertEquals("83966660001", sistema.pesquisarCatequisandoPorId("CQS001", admin).getTelefone());
         }
 
         @Test
@@ -302,7 +308,7 @@ class SistemaEvangelizareMapPermissoesTest {
 
             assertThrows(AcessoNegadoException.class,
                     () -> sistema.removerCatequisando("CQS001", copia));
-            assertNotNull(sistema.pesquisarCatequisandoPorId("CQS001"));
+            assertNotNull(sistema.pesquisarCatequisandoPorId("CQS001", admin));
         }
 
         @Test
@@ -312,8 +318,8 @@ class SistemaEvangelizareMapPermissoesTest {
             sistema.atualizarCatequisando("CQS003", "83900009999", 12, List.of(), coordenador);
             sistema.removerCatequisando("CQS002", coordenador);
 
-            assertNotNull(sistema.pesquisarCatequisandoPorId("CQS010"));
-            assertEquals("83900009999", sistema.pesquisarCatequisandoPorId("CQS003").getTelefone());
+            assertNotNull(sistema.pesquisarCatequisandoPorId("CQS010", admin));
+            assertEquals("83900009999", sistema.pesquisarCatequisandoPorId("CQS003", admin).getTelefone());
         }
 
         @Test
@@ -350,7 +356,7 @@ class SistemaEvangelizareMapPermissoesTest {
             }
 
             try (PersistenciaTest.Programa p = new PersistenciaTest.Programa(arquivo)) {
-                Usuario maria = p.sistema.pesquisarUsuarioPorId("CAT001");
+                Usuario maria = p.sistema.pesquisarUsuarioPorLogin("CAT001");
 
                 assertThrows(AcessoNegadoException.class,
                         () -> p.sistema.atualizarCatequista("CAT002", "83900001111", 36, "2018", maria));
@@ -359,8 +365,10 @@ class SistemaEvangelizareMapPermissoesTest {
             }
 
             try (PersistenciaTest.Programa p = new PersistenciaTest.Programa(arquivo)) {
-                assertEquals("83988880002", p.sistema.pesquisarCatequistaPorId("CAT002").getTelefone());
-                assertEquals(1, p.sistema.pesquisarTurmaPorId("INF-01").size());
+                Usuario adm = p.sistema.pesquisarUsuarioPorLogin("ADM001");
+
+                assertEquals("83988880002", p.sistema.pesquisarCatequistaPorId("CAT002", adm).getTelefone());
+                assertEquals(1, p.sistema.pesquisarTurmaPorId("INF-01", adm).size());
             }
         }
     }
