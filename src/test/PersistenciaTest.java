@@ -27,6 +27,8 @@ import service.SistemaEvangelizare;
 import service.SistemaEvangelizareMap;
 import service.atividade.AtividadeService;
 import service.atividade.AtividadeServiceMap;
+import service.auditoria.AuditoriaAutomatica;
+import service.auditoria.AuditoriaServiceMap;
 
 /**
  * Testa o banco de dados de ponta a ponta: cada teste usa um arquivo de banco
@@ -52,23 +54,40 @@ class PersistenciaTest {
     Path pasta;
 
     // Um "programa em execução" sobre o arquivo do banco.
+    // Com registrarAcoes, monta as peças como o Main (o registro de ações por dentro da
+    // persistência); sem ele, as operações não geram linhas de registro.
     static class Programa implements AutoCloseable {
         final RepositorioSqlite repositorio;
         final SistemaEvangelizare sistema;
         final AtividadeService atividades;
+        final AuditoriaServiceMap auditoria;
         final PersistenciaAutomatica persistencia;
 
         Programa(Path arquivo) {
+            this(arquivo, false);
+        }
+
+        Programa(Path arquivo, boolean registrarAcoes) {
             repositorio = RepositorioSqlite.abrir(arquivo);
 
             SistemaEvangelizareMap sistemaBase = new SistemaEvangelizareMap();
             AtividadeServiceMap atividadesBase = new AtividadeServiceMap(sistemaBase);
+            auditoria = new AuditoriaServiceMap(sistemaBase);
 
-            persistencia = new PersistenciaAutomatica(repositorio, sistemaBase, atividadesBase);
+            persistencia = new PersistenciaAutomatica(repositorio, sistemaBase, atividadesBase, auditoria);
             persistencia.carregar();
 
-            sistema = persistencia.envolver(SistemaEvangelizare.class, sistemaBase);
-            atividades = persistencia.envolver(AtividadeService.class, atividadesBase);
+            if (registrarAcoes) {
+                AuditoriaAutomatica auditada = new AuditoriaAutomatica(auditoria, sistemaBase, atividadesBase);
+
+                sistema = persistencia.envolver(
+                        SistemaEvangelizare.class, auditada.envolver(SistemaEvangelizare.class, sistemaBase));
+                atividades = persistencia.envolver(
+                        AtividadeService.class, auditada.envolver(AtividadeService.class, atividadesBase));
+            } else {
+                sistema = persistencia.envolver(SistemaEvangelizare.class, sistemaBase);
+                atividades = persistencia.envolver(AtividadeService.class, atividadesBase);
+            }
         }
 
         @Override
@@ -365,6 +384,8 @@ class PersistenciaTest {
         }
     }
 
+    // =====================================================================
+
     @Nested
     @DisplayName("Alterações são gravadas")
     class Alteracoes {
@@ -486,6 +507,8 @@ class PersistenciaTest {
         }
     }
 
+    // =====================================================================
+
     @Nested
     @DisplayName("Integridade: o que depende de algo que saiu também sai")
     class Integridade {
@@ -558,7 +581,7 @@ class PersistenciaTest {
                 r.carregar();
 
                 // a notícia aponta para uma turma que não está no estado
-                Estado inconsistente = new Estado(List.of(admin), List.of(), List.of(noticia), List.of());
+                Estado inconsistente = new Estado(List.of(admin), List.of(), List.of(noticia), List.of(), List.of());
 
                 assertThrows(PersistenciaException.class, () -> r.sincronizar(inconsistente));
             }
@@ -668,7 +691,7 @@ class PersistenciaTest {
                  Statement s = c.createStatement();
                  java.sql.ResultSet r = s.executeQuery("PRAGMA user_version")) {
                 r.next();
-                assertEquals(3, r.getInt(1), "o banco passou da versão 1 para a 3");
+                assertEquals(4, r.getInt(1), "o banco passou da versão 1 para a 4");
             }
 
             try (Programa p = abrir()) { // abrir de novo não migra outra vez
