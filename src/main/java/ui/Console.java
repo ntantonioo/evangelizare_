@@ -13,7 +13,8 @@ import java.util.Scanner;
 public class Console {
 
     private static final DateTimeFormatter FORMATO_DATA =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy").withResolverStyle(ResolverStyle.STRICT);
+            // "uuuu" (ano) e não "yyyy" (ano da era): no modo estrito, "yyyy" não consegue ler nenhuma data.
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private final Scanner scanner = new Scanner(System.in);
 
