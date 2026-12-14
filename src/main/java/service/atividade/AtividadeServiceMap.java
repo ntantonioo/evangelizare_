@@ -1,6 +1,7 @@
 package service.atividade;
 
 import service.SistemaEvangelizare;
+import service.auditoria.DescreveAlvos;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -16,7 +17,7 @@ import exception.AtividadeNaoEncontradaException;
 import exception.TurmaNaoEncontradaException;
 import model.*;
 
-public class AtividadeServiceMap implements AtividadeService {
+public class AtividadeServiceMap implements AtividadeService, DescreveAlvos {
 
     private final SistemaEvangelizare sistema;
     private final Clock relogio;
@@ -116,6 +117,18 @@ public class AtividadeServiceMap implements AtividadeService {
         }
 
         atividades.remove(atividade.getIdAtividade());
+    }
+
+    // Para o registro de ações: o título da atividade, antes de ela ser removida.
+    @Override
+    public String descreverAlvo(String tipoAlvo, String id) {
+        if (!"ATIVIDADE".equals(tipoAlvo) || id == null) {
+            return null;
+        }
+
+        Atividade atividade = atividades.get(id.trim());
+
+        return atividade == null ? null : atividade.getTitulo();
     }
 
     // Busca interna, sem conferir permissão: só para uso dentro deste serviço.

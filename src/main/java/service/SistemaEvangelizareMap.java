@@ -20,11 +20,12 @@ import exception.NoticiaNaoEncontradaException;
 import exception.ResponsavelNaoEncontradoException;
 
 import model.*;
+import service.auditoria.DescreveAlvos;
 import security.GeradorDeCredenciais;
 import security.PoliticaDeSenha;
 import seguranca.SenhaHasher;
 
-public class SistemaEvangelizareMap implements  SistemaEvangelizare {
+public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvos {
 
     private Map<String, Usuario> usuarios = new HashMap<>();
 
@@ -518,6 +519,40 @@ public class SistemaEvangelizareMap implements  SistemaEvangelizare {
         return catequisando == null || catequisando.getTurma() == null
                 ? null
                 : catequisando.getTurma().getIdTurma();
+    }
+
+    // REGISTRO DE AÇÕES
+    // O registro precisa do nome de quem será removido ANTES da remoção. Estes dois métodos
+    // não estão na interface SistemaEvangelizare: só quem monta o sistema os enxerga.
+
+    @Override
+    public String descreverAlvo(String tipoAlvo, String id) {
+        if (tipoAlvo == null || id == null) {
+            return null;
+        }
+
+        return switch (tipoAlvo) {
+            case "ADMINISTRADOR", "CATEQUISTA", "CATEQUISANDO", "USUARIO" -> {
+                Usuario usuario = usuarios.get(id);
+                yield usuario == null ? null : usuario.getNome();
+            }
+            case "TURMA" -> {
+                Turma turma = turmas.get(id);
+                yield turma == null ? null : turma.getIdTurma() + " (" + turma.getTipoTurma() + ")";
+            }
+            case "NOTICIA" -> {
+                Noticia noticia = noticias.get(id);
+                yield noticia == null ? null : noticia.getTitulo();
+            }
+            default -> null;
+        };
+    }
+
+    @Override
+    public String descreverPerfil(String idUsuario) {
+        Usuario usuario = idUsuario == null ? null : usuarios.get(idUsuario);
+
+        return usuario == null ? null : DescreveAlvos.perfilDe(usuario);
     }
 
     // PERMISSÕES DE LEITURA
