@@ -13,6 +13,7 @@ public class MenuAdministrador {
     private final TelaCatequisando telaCatequisando;
     private final TelaAtividade telaAtividade;
     private final TelaSenha telaSenha;
+    private final TelaAuditoria telaAuditoria;
 
     public MenuAdministrador(
             Console console,
@@ -21,7 +22,8 @@ public class MenuAdministrador {
             TelaNoticia telaNoticia,
             TelaCatequisando telaCatequisando,
             TelaAtividade telaAtividade,
-            TelaSenha telaSenha) {
+            TelaSenha telaSenha,
+            TelaAuditoria telaAuditoria) {
         this.console = console;
         this.telaCatequista = telaCatequista;
         this.telaTurma = telaTurma;
@@ -29,6 +31,7 @@ public class MenuAdministrador {
         this.telaCatequisando = telaCatequisando;
         this.telaAtividade = telaAtividade;
         this.telaSenha = telaSenha;
+        this.telaAuditoria = telaAuditoria;
     }
 
     public void exibir(Usuario administrador) {
@@ -44,6 +47,7 @@ public class MenuAdministrador {
             System.out.println("6 - Atividades");
             System.out.println("7 - Redefinir senha de usuário");
             System.out.println("8 - Alterar minha senha");
+            System.out.println("9 - Registro de ações");
             System.out.println("0 - Encerrar sessão");
             System.out.print("Escolha uma opção: ");
 
@@ -80,6 +84,10 @@ public class MenuAdministrador {
 
                 case 8:
                     telaSenha.alterar(administrador);
+                    break;
+
+                case 9:
+                    telaAuditoria.consultar(administrador);
                     break;
 
                 case 0:

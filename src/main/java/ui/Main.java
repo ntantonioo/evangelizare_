@@ -10,6 +10,9 @@ import service.SistemaEvangelizare;
 import service.SistemaEvangelizareMap;
 import service.atividade.AtividadeService;
 import service.atividade.AtividadeServiceMap;
+import service.auditoria.AuditoriaAutomatica;
+import service.auditoria.AuditoriaService;
+import service.auditoria.AuditoriaServiceMap;
 import service.responsavel.ResponsavelService;
 import service.responsavel.ResponsavelServiceMap;
 import ui.menus.MenuAdministrador;
@@ -25,13 +28,14 @@ public class Main {
 
         SistemaEvangelizareMap sistemaBase = new SistemaEvangelizareMap();
         AtividadeServiceMap atividadesBase = new AtividadeServiceMap(sistemaBase);
+        AuditoriaServiceMap auditoriaBase = new AuditoriaServiceMap(sistemaBase);
 
         RepositorioSqlite repositorio;
         PersistenciaAutomatica persistencia;
 
         try {
             repositorio = RepositorioSqlite.abrir(caminhoDoBanco());
-            persistencia = new PersistenciaAutomatica(repositorio, sistemaBase, atividadesBase);
+            persistencia = new PersistenciaAutomatica(repositorio, sistemaBase, atividadesBase, auditoriaBase);
             persistencia.carregar();
         } catch (PersistenciaException e) {
             System.err.println("Não foi possível abrir o banco de dados: " + e.getMessage());
@@ -42,10 +46,15 @@ public class Main {
 
         Runtime.getRuntime().addShutdownHook(new Thread(repositorio::close));
 
-        SistemaEvangelizare sistema =
-                persistencia.envolver(SistemaEvangelizare.class, sistemaBase);
-        AtividadeService atividadeService =
-                persistencia.envolver(AtividadeService.class, atividadesBase);
+        // De dentro para fora: o registro de ações anota a operação, e a persistência grava
+        // a operação e a linha do registro na mesma transação.
+        AuditoriaAutomatica auditada = new AuditoriaAutomatica(auditoriaBase, sistemaBase, atividadesBase);
+
+        SistemaEvangelizare sistema = persistencia.envolver(
+                SistemaEvangelizare.class, auditada.envolver(SistemaEvangelizare.class, sistemaBase));
+        AtividadeService atividadeService = persistencia.envolver(
+                AtividadeService.class, auditada.envolver(AtividadeService.class, atividadesBase));
+        AuditoriaService auditoriaService = auditoriaBase;
 
         Console console = new Console();
 
@@ -64,11 +73,13 @@ public class Main {
         TelaResponsavel telaResponsavel = new TelaResponsavel(responsavelService);
 
         TelaSenha telaSenha = new TelaSenha(sistema, console);
+        TelaAuditoria telaAuditoria = new TelaAuditoria(auditoriaService, console);
 
         //MENUS
 
         MenuAdministrador menuAdministrador = new MenuAdministrador(
-                console, telaCatequista, telaTurma, telaNoticia, telaCatequisando, telaAtividade, telaSenha);
+                console, telaCatequista, telaTurma, telaNoticia, telaCatequisando, telaAtividade, telaSenha,
+                telaAuditoria);
         MenuCatequista menuCatequista = new MenuCatequista(
                 console, telaCatequisando, telaNoticia, telaAtividade, telaSenha);
         MenuCatequisando menuCatequisando = new MenuCatequisando(console, telaCatequisando, telaNoticia, telaAtividade, telaSenha);
