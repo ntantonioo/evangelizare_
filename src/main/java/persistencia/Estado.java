@@ -4,6 +4,7 @@ import java.util.List;
 
 import model.Atividade;
 import model.Noticia;
+import model.RegistroDeAuditoria;
 import model.Turma;
 import model.Usuario;
 
@@ -14,15 +15,18 @@ public final class Estado {
     public final List<Turma> turmas;
     public final List<Noticia> noticias;
     public final List<Atividade> atividades;
+    public final List<RegistroDeAuditoria> auditoria;
 
     public Estado(
             List<Usuario> usuarios,
             List<Turma> turmas,
             List<Noticia> noticias,
-            List<Atividade> atividades) {
+            List<Atividade> atividades,
+            List<RegistroDeAuditoria> auditoria) {
         this.usuarios = usuarios;
         this.turmas = turmas;
         this.noticias = noticias;
         this.atividades = atividades;
+        this.auditoria = auditoria;
     }
 }

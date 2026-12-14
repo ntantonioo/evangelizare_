@@ -86,6 +86,22 @@ final class Mapeador {
                     atividade.getTurma().getIdTurma()));
         }
 
+        // O registro de ações só cresce: cada linha é gravada uma vez e nunca mais muda.
+        for (RegistroDeAuditoria registro : estado.auditoria) {
+            adicionar(linhas, Tabela.AUDITORIA, linha(
+                    registro.getOrdem(),
+                    registro.getQuando().toString(),
+                    registro.getIdOperador(),
+                    registro.getNomeOperador(),
+                    registro.getPerfilOperador(),
+                    registro.getAcao().name(),
+                    registro.getTipoAlvo(),
+                    registro.getIdAlvo(),
+                    registro.getNomeAlvo(),
+                    registro.getResultado().name(),
+                    registro.getDetalhe()));
+        }
+
         return linhas;
     }
 
@@ -272,11 +288,26 @@ final class Mapeador {
                     autor, turma));
         }
 
+        // 6) registro de ações (não depende de ninguém: guarda nomes, não ligações)
+        List<RegistroDeAuditoria> auditoria = new ArrayList<>();
+
+        for (List<Object> l : linhas.get(Tabela.AUDITORIA).values()) {
+            auditoria.add(new RegistroDeAuditoria(
+                    inteiro(l, 0),
+                    LocalDateTime.parse(texto(l, 1)),
+                    texto(l, 2), texto(l, 3), texto(l, 4),
+                    AcaoAuditada.valueOf(texto(l, 5)),
+                    texto(l, 6), texto(l, 7), texto(l, 8),
+                    ResultadoAuditoria.valueOf(texto(l, 9)),
+                    texto(l, 10)));
+        }
+
         return new Estado(
                 new ArrayList<>(usuarios.values()),
                 new ArrayList<>(turmas.values()),
                 noticias,
-                atividades);
+                atividades,
+                auditoria);
     }
 
     private static Catequista catequistaDe(List<Object> l) {

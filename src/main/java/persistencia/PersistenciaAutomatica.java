@@ -5,23 +5,30 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
+import exception.AcessoNegadoException;
 import service.SistemaEvangelizareMap;
 import service.atividade.AtividadeServiceMap;
+import service.auditoria.AuditoriaServiceMap;
 
 public class PersistenciaAutomatica {
 
     private final RepositorioSqlite repositorio;
     private final SistemaEvangelizareMap sistema;
     private final AtividadeServiceMap atividades;
+    private final AuditoriaServiceMap auditoria;
     private final Object trava = new Object();
 
+    // O registro de ações é obrigatório: um banco com registro, aberto sem ele, apagaria as
+    // linhas do registro na primeira gravação (o que não está na memória sai do banco).
     public PersistenciaAutomatica(
             RepositorioSqlite repositorio,
             SistemaEvangelizareMap sistema,
-            AtividadeServiceMap atividades) {
+            AtividadeServiceMap atividades,
+            AuditoriaServiceMap auditoria) {
         this.repositorio = repositorio;
         this.sistema = sistema;
         this.atividades = atividades;
+        this.auditoria = auditoria;
     }
 
     public void carregar() {
@@ -30,6 +37,7 @@ public class PersistenciaAutomatica {
 
             sistema.restaurar(estado.usuarios, estado.turmas, estado.noticias);
             atividades.restaurar(estado.atividades);
+            auditoria.restaurar(estado.auditoria);
         }
     }
 
@@ -43,7 +51,8 @@ public class PersistenciaAutomatica {
                     sistema.listarUsuarios(),
                     sistema.listarTurmas(),
                     sistema.listarNoticias(),
-                    atividades.listarAtividades()));
+                    atividades.listarAtividades(),
+                    auditoria.listarRegistros()));
         }
     }
 
@@ -60,6 +69,12 @@ public class PersistenciaAutomatica {
                 try {
                     resultado = metodo.invoke(servico, argumentos);
                 } catch (InvocationTargetException e) {
+                    // Uma operação negada por falta de permissão não muda nada, mas deixa
+                    // uma linha no registro de ações: ela também precisa ir para o banco.
+                    if (!somenteConsulta(metodo) && e.getCause() instanceof AcessoNegadoException) {
+                        sincronizar();
+                    }
+
                     throw e.getCause(); // a exceção original do serviço, sem embrulho
                 }
 

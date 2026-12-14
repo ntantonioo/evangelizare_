@@ -17,7 +17,23 @@ import java.util.Objects;
 
 public class RepositorioSqlite implements AutoCloseable {
 
-    private static final int VERSAO_DO_ESQUEMA = 3;
+    private static final int VERSAO_DO_ESQUEMA = 4;
+
+    // Usada no esquema novo e na migração 3 -> 4: o texto é o mesmo nos dois.
+    private static final String TABELA_AUDITORIA = """
+            CREATE TABLE auditoria (
+                ordem           INTEGER PRIMARY KEY,
+                quando          TEXT NOT NULL,
+                id_operador     TEXT,
+                nome_operador   TEXT,
+                perfil_operador TEXT NOT NULL,
+                acao            TEXT NOT NULL,
+                tipo_alvo       TEXT NOT NULL,
+                id_alvo         TEXT,
+                nome_alvo       TEXT,
+                resultado       TEXT NOT NULL CHECK (resultado IN ('SUCESSO', 'NEGADO')),
+                detalhe         TEXT
+            )""";
 
     private static final String[] ESQUEMA = {
             """
@@ -75,6 +91,7 @@ public class RepositorioSqlite implements AutoCloseable {
                 id_autor        TEXT NOT NULL REFERENCES usuario (id) DEFERRABLE INITIALLY DEFERRED,
                 id_turma        TEXT NOT NULL REFERENCES turma (id) DEFERRABLE INITIALLY DEFERRED
             )""",
+            TABELA_AUDITORIA,
             "CREATE INDEX indice_usuario_turma ON usuario (id_turma)",
             "CREATE UNIQUE INDEX indice_usuario_login ON usuario (lower(login))",
             "CREATE INDEX indice_noticia_turma ON noticia (id_turma)",
@@ -90,6 +107,9 @@ public class RepositorioSqlite implements AutoCloseable {
             },
             {
                     "ALTER TABLE usuario ADD COLUMN coordenador INTEGER NOT NULL DEFAULT 0"
+            },
+            {
+                    TABELA_AUDITORIA
             }
     };
 

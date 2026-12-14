@@ -32,7 +32,14 @@ enum Tabela {
 
     ATIVIDADE("atividade",
             "id,titulo,descricao,data_publicacao,prazo,id_autor,id_turma",
-            "SSSSSSS", 0);
+            "SSSSSSS", 0),
+
+    // Registro de ações. Sem chaves estrangeiras de propósito: as linhas guardam o nome de
+    // quem foi removido, e precisam continuar existindo depois que a pessoa some do sistema.
+    AUDITORIA("auditoria",
+            "ordem,quando,id_operador,nome_operador,perfil_operador,acao,tipo_alvo,id_alvo,nome_alvo,"
+                    + "resultado,detalhe",
+            "ISSSSSSSSSS", 0);
 
     final String nomeSql;
     final String[] colunas;
