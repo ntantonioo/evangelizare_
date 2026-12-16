@@ -226,7 +226,7 @@ public class AuditoriaAutomatica {
         }
 
         if (alvo instanceof Turma turma) {
-            return turma.getIdTurma() + " (" + turma.getTipoTurma() + ")";
+            return turma.getNome();
         }
 
         if (alvo instanceof Noticia noticia) {

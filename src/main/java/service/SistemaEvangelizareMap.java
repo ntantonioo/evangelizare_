@@ -538,7 +538,7 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
             }
             case "TURMA" -> {
                 Turma turma = turmas.get(id);
-                yield turma == null ? null : turma.getIdTurma() + " (" + turma.getTipoTurma() + ")";
+                yield turma == null ? null : turma.getNome();
             }
             case "NOTICIA" -> {
                 Noticia noticia = noticias.get(id);
@@ -1155,6 +1155,8 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
             );
         }
 
+        validarNomeDaTurma(turma.getNome(), turma.getIdTurma());
+
         for (Catequista catequista : turma.getCatequistas()) {
 
             // verifica se o catequista esta cadastrado
@@ -1333,8 +1335,42 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
             }
         }
 
+        // o nome tambem e validado antes de modificar a turma existente.
+        validarNomeDaTurma(turma.getNome(), idTurma);
+
         turmaExistente.atualizarCatequistas(listaValidada);
         turmaExistente.setTipoTurma(turma.getTipoTurma());
+        turmaExistente.setNome(turma.getNome());
+    }
+
+    // o nome e obrigatorio, tem tamanho maximo e nao pode repetir (sem diferenciar
+    // maiusculas); idDaPropriaTurma permite manter o nome ao editar a mesma turma.
+    private void validarNomeDaTurma(String nome, String idDaPropriaTurma) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException(
+                    "O nome da turma é obrigatório."
+            );
+        }
+
+        String procurado = nome.trim();
+
+        if (procurado.length() > Turma.TAMANHO_MAXIMO_DO_NOME) {
+            throw new IllegalArgumentException(
+                    "O nome da turma pode ter no máximo "
+                            + Turma.TAMANHO_MAXIMO_DO_NOME + " caracteres."
+            );
+        }
+
+        boolean repetido = turmas.values().stream()
+                .filter(outra -> !outra.getIdTurma().equals(idDaPropriaTurma))
+                .anyMatch(outra -> outra.getNome() != null
+                        && outra.getNome().trim().equalsIgnoreCase(procurado));
+
+        if (repetido) {
+            throw new IllegalArgumentException(
+                    "Já existe uma turma com esse nome."
+            );
+        }
     }
 
     @Override
