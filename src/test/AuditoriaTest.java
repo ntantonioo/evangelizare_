@@ -200,7 +200,7 @@ class AuditoriaTest {
             s.cadastrarTurma(new Turma("CA-01", TipoTurma.CRISMA_ADULTO, rosa), admin);
 
             assertEquals("CA-01", ultimo().getIdAlvo());
-            assertEquals("CA-01 (CRISMA_ADULTO)", ultimo().getNomeAlvo());
+            assertEquals("CA-01", ultimo().getNomeAlvo());
             assertEquals("TURMA", ultimo().getTipoAlvo());
 
             s.cadastrarNoticia(new Noticia("N1", "Missa de abertura", "Domingo às 9h",
@@ -217,7 +217,30 @@ class AuditoriaTest {
             s.removerTurma("CA-01", admin);
 
             assertEquals(AcaoAuditada.REMOVER_TURMA, ultimo().getAcao());
-            assertEquals("CA-01 (CRISMA_ADULTO)", ultimo().getNomeAlvo());
+            assertEquals("CA-01", ultimo().getNomeAlvo());
+        }
+
+        @Test
+        @DisplayName("turma: o registro mostra o nome escolhido, e o ID continua no registro")
+        void turmaComNome() {
+            Catequista rosa = catequista("CAT003", "Rosa Lima");
+            s.cadastrarCatequista(rosa, admin);
+
+            s.cadastrarTurma(new Turma("8f14e45f-ceea-467f-a8d9-0123456789ab",
+                    "Crisma Adulto 2026 - sábado", TipoTurma.CRISMA_ADULTO, rosa), admin);
+
+            assertEquals("Crisma Adulto 2026 - sábado", ultimo().getNomeAlvo());
+            assertEquals("8f14e45f-ceea-467f-a8d9-0123456789ab", ultimo().getIdAlvo());
+
+            s.editarTurma(new Turma("8f14e45f-ceea-467f-a8d9-0123456789ab",
+                    "Crisma Adulto 2026 - noite", TipoTurma.CRISMA_ADULTO, rosa), admin);
+
+            assertEquals(AcaoAuditada.EDITAR_TURMA, ultimo().getAcao());
+            assertEquals("Crisma Adulto 2026 - noite", ultimo().getNomeAlvo(), "o nome novo");
+
+            s.removerTurma("8f14e45f-ceea-467f-a8d9-0123456789ab", admin);
+
+            assertEquals("Crisma Adulto 2026 - noite", ultimo().getNomeAlvo(), "o nome de antes da remoção");
         }
 
         @Test

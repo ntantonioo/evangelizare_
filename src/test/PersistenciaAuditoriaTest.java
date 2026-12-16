@@ -258,7 +258,7 @@ class PersistenciaAuditoriaTest {
     }
 
     @Test
-    @DisplayName("um banco da versão 3 é atualizado sozinho para a 4, sem perder dados, e passa a registrar")
+    @DisplayName("um banco da versão 3 é atualizado sozinho, sem perder dados, e passa a registrar")
     void migracaoDaVersaoTres() throws SQLException {
         try (PersistenciaTest.Programa p = abrir()) {
             cenario(p);
@@ -268,6 +268,7 @@ class PersistenciaAuditoriaTest {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + arquivo());
              Statement s = c.createStatement()) {
             s.execute("DROP TABLE auditoria");
+            s.execute("ALTER TABLE turma DROP COLUMN nome"); // a versão 4 ainda não tinha o nome da turma
             s.execute("PRAGMA user_version = 3");
         }
 
@@ -287,7 +288,7 @@ class PersistenciaAuditoriaTest {
              Statement s = c.createStatement();
              ResultSet r = s.executeQuery("PRAGMA user_version")) {
             r.next();
-            assertEquals(4, r.getInt(1));
+            assertEquals(5, r.getInt(1), "passou da 3 para a versão atual (a 5)");
         }
 
         try (PersistenciaTest.Programa p = abrir()) { // abrir de novo não migra outra vez

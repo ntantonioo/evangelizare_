@@ -384,8 +384,6 @@ class PersistenciaTest {
         }
     }
 
-    // =====================================================================
-
     @Nested
     @DisplayName("Alterações são gravadas")
     class Alteracoes {
@@ -507,8 +505,6 @@ class PersistenciaTest {
         }
     }
 
-    // =====================================================================
-
     @Nested
     @DisplayName("Integridade: o que depende de algo que saiu também sai")
     class Integridade {
@@ -594,10 +590,6 @@ class PersistenciaTest {
             }
         }
     }
-
-    // =====================================================================
-
-    // =====================================================================
 
     @Nested
     @DisplayName("Dados de acesso")
@@ -691,7 +683,7 @@ class PersistenciaTest {
                  Statement s = c.createStatement();
                  java.sql.ResultSet r = s.executeQuery("PRAGMA user_version")) {
                 r.next();
-                assertEquals(4, r.getInt(1), "o banco passou da versão 1 para a 4");
+                assertEquals(5, r.getInt(1), "o banco passou da versão 1 para a 5");
             }
 
             try (Programa p = abrir()) { // abrir de novo não migra outra vez
@@ -700,8 +692,6 @@ class PersistenciaTest {
             }
         }
     }
-
-    // =====================================================================
 
     @Nested
     @DisplayName("Coordenação e visão geral")
