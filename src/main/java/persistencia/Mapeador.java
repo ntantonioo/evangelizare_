@@ -54,7 +54,8 @@ final class Mapeador {
         }
 
         for (Turma turma : estado.turmas) {
-            adicionar(linhas, Tabela.TURMA, linha(turma.getIdTurma(), turma.getTipoTurma().name()));
+            adicionar(linhas, Tabela.TURMA,
+                    linha(turma.getIdTurma(), turma.getTipoTurma().name(), turma.getNome()));
 
             int ordem = 0;
 
@@ -200,7 +201,7 @@ final class Mapeador {
                 }
 
                 if (turma == null) {
-                    turma = new Turma(id, TipoTurma.valueOf(texto(l, 1)), catequista);
+                    turma = new Turma(id, texto(l, 2), TipoTurma.valueOf(texto(l, 1)), catequista);
                 } else {
                     turma.adicionarCatequista(catequista);
                 }

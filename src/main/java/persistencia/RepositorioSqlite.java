@@ -17,7 +17,7 @@ import java.util.Objects;
 
 public class RepositorioSqlite implements AutoCloseable {
 
-    private static final int VERSAO_DO_ESQUEMA = 4;
+    private static final int VERSAO_DO_ESQUEMA = 5;
 
     // Usada no esquema novo e na migração 3 -> 4: o texto é o mesmo nos dois.
     private static final String TABELA_AUDITORIA = """
@@ -39,7 +39,8 @@ public class RepositorioSqlite implements AutoCloseable {
             """
             CREATE TABLE turma (
                 id   TEXT PRIMARY KEY,
-                tipo TEXT NOT NULL
+                tipo TEXT NOT NULL,
+                nome TEXT NOT NULL
             )""",
             """
             CREATE TABLE usuario (
@@ -110,6 +111,11 @@ public class RepositorioSqlite implements AutoCloseable {
             },
             {
                     TABELA_AUDITORIA
+            },
+            {
+                    // as turmas que ja existem ficam com o ID antigo como nome (o que a pessoa via)
+                    "ALTER TABLE turma ADD COLUMN nome TEXT NOT NULL DEFAULT ''",
+                    "UPDATE turma SET nome = id"
             }
     };
 

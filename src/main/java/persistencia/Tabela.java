@@ -15,8 +15,8 @@ enum Tabela {
             "SSSSISISSSSI", 0),
 
     TURMA("turma",
-            "id,tipo",
-            "SS", 0),
+            "id,tipo,nome",
+            "SSS", 0),
 
     TURMA_CATEQUISTA("turma_catequista",
             "id_turma,id_catequista,ordem",
