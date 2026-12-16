@@ -73,4 +73,50 @@ class TurmaTest {
         assertThrows(IllegalArgumentException.class, () -> turma.atualizarCatequistas(List.of(maria, maria)));
         assertEquals(List.of(joao, pedro), turma.getCatequistas(), "listas inválidas não podem alterar a turma");
     }
+
+    @Test
+    @DisplayName("sem nome informado, o nome é o próprio ID (turmas antigas)")
+    void nomePadraoEOId() {
+        assertEquals("INF-01", turma.getNome());
+    }
+
+    @Test
+    @DisplayName("com nome informado, guarda o nome sem os espaços das pontas")
+    void comNome() {
+        Turma jovem = new Turma("a1b2c3", "  Crisma Jovem 2026 - sábado  ", TipoTurma.CRISMA_JOVEM, maria);
+
+        assertEquals("a1b2c3", jovem.getIdTurma());
+        assertEquals("Crisma Jovem 2026 - sábado", jovem.getNome());
+    }
+
+    @Test
+    @DisplayName("setNome valida o nome e ignora os espaços das pontas")
+    void setNome() {
+        turma.setNome("  Infantil de domingo ");
+        assertEquals("Infantil de domingo", turma.getNome());
+
+        assertThrows(IllegalArgumentException.class, () -> turma.setNome(null));
+        assertThrows(IllegalArgumentException.class, () -> turma.setNome("   "));
+        assertThrows(IllegalArgumentException.class,
+                () -> turma.setNome("x".repeat(Turma.TAMANHO_MAXIMO_DO_NOME + 1)));
+        assertDoesNotThrow(() -> turma.setNome("x".repeat(Turma.TAMANHO_MAXIMO_DO_NOME)));
+    }
+
+    @Test
+    @DisplayName("um nome inválido não altera o nome que a turma já tinha")
+    void nomeInvalidoNaoAltera() {
+        turma.setNome("Infantil de domingo");
+
+        assertThrows(IllegalArgumentException.class, () -> turma.setNome(""));
+
+        assertEquals("Infantil de domingo", turma.getNome());
+    }
+
+    @Test
+    @DisplayName("o toString mostra o nome")
+    void toStringComNome() {
+        turma.setNome("Infantil de domingo");
+
+        assertTrue(turma.toString().contains("Infantil de domingo"));
+    }
 }

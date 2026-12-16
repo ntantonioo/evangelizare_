@@ -1,4 +1,3 @@
-
 package model;
 
 import java.util.ArrayList;
@@ -6,16 +5,32 @@ import java.util.List;
 
 public class Turma {
 
+    // maximo de caracteres do nome da turma
+    public static final int TAMANHO_MAXIMO_DO_NOME = 60;
+
     private String idTurma;
+    // nome que o administrador escolhe (ex.: "Crisma Jovem 2026 - sabado"); o ID e so interno
+    private String nome;
     private TipoTurma tipoTurma;
     private List<Catequista> catequistas;
 
+    // sem nome informado, o nome e o proprio ID (turmas antigas, cujo ID era digitado)
     public Turma(
             String idTurma,
             TipoTurma tipoTurma,
             Catequista catequista) {
 
+        this(idTurma, idTurma, tipoTurma, catequista);
+    }
+
+    public Turma(
+            String idTurma,
+            String nome,
+            TipoTurma tipoTurma,
+            Catequista catequista) {
+
         this.idTurma = idTurma;
+        this.nome = nome == null ? null : nome.trim();
         this.tipoTurma = tipoTurma;
         this.catequistas = new ArrayList<>();
 
@@ -30,6 +45,27 @@ public class Turma {
 
     public void setIdTurma(String idTurma) {
         this.idTurma = idTurma;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException(
+                    "O nome da turma é obrigatório."
+            );
+        }
+
+        if (nome.trim().length() > TAMANHO_MAXIMO_DO_NOME) {
+            throw new IllegalArgumentException(
+                    "O nome da turma pode ter no máximo "
+                            + TAMANHO_MAXIMO_DO_NOME + " caracteres."
+            );
+        }
+
+        this.nome = nome.trim();
     }
 
     public TipoTurma getTipoTurma() {
@@ -145,6 +181,7 @@ public class Turma {
 
         return "Turma{" +
                 "idTurma='" + idTurma + '\'' +
+                ", nome='" + nome + '\'' +
                 ", tipoTurma=" + tipoTurma +
                 ", catequistas=" + nomes +
                 '}';
