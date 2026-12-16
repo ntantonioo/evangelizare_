@@ -108,7 +108,7 @@ public class TelaCatequisando {
             return;
         }
 
-        System.out.println("ID da turma: " + turma.getIdTurma());
+        System.out.println("Turma: " + turma.getNome());
         System.out.println("Tipo: " + turma.getTipoTurma());
 
         System.out.println("Catequistas responsáveis:");
@@ -441,7 +441,7 @@ public class TelaCatequisando {
 
     private static String descricao(Catequisando c) {
         return c.getNome() + " | " + c.getTelefone() + " | "
-                + (c.isAguardandoTurma() ? "aguardando turma" : "turma " + c.getTurma().getIdTurma());
+                + (c.isAguardandoTurma() ? "aguardando turma" : "turma " + c.getTurma().getNome());
     }
 
     // ESCOLHAS
@@ -461,7 +461,7 @@ public class TelaCatequisando {
         return seletor.escolher(
                 "Suas turmas",
                 turmas,
-                t -> t.getIdTurma() + " | " + t.getTipoTurma()
+                Seletor::descricaoDaTurma
         );
     }
 

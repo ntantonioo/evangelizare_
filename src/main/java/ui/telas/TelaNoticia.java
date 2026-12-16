@@ -1,5 +1,7 @@
 package ui.telas;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import exception.CatequistaNaoEncontradoException;
@@ -7,6 +9,7 @@ import exception.NoticiaNaoEncontradaException;
 import exception.TurmaNaoEncontradaException;
 
 import model.*;
+import security.GeradorDeCredenciais;
 import ui.Console;
 import service.SistemaEvangelizare;
 
@@ -14,10 +17,12 @@ public class TelaNoticia {
 
     private final SistemaEvangelizare sistema;
     private final Console console;
+    private final Seletor seletor;
 
     public TelaNoticia(SistemaEvangelizare sistema, Console console) {
         this.sistema = sistema;
         this.console = console;
+        this.seletor = new Seletor(console);
     }
 
     // MENU NOTICIAS
@@ -88,32 +93,32 @@ public class TelaNoticia {
     private void consultar(Usuario usuarioLogado) {
         System.out.println("\n========== NOTÍCIAS ==========");
 
-        boolean encontrouNoticia = false;
+        List<Noticia> noticias = todasAsNoticias(usuarioLogado);
 
-        for (TipoNoticia tipo : TipoNoticia.values()) {
-            try {
-                List<Noticia> noticias = sistema.pesquisarNoticiaPorTipo(tipo, usuarioLogado);
-
-                for (Noticia noticia : noticias) {
-                    System.out.println(noticia);
-                    encontrouNoticia = true;
-                }
-
-            } catch (NoticiaNaoEncontradaException e) {
-                // Não há notícias desta categoria.
-            }
+        if (noticias.isEmpty()) {
+            System.out.println("Nenhuma notícia cadastrada.");
+            return;
         }
 
-        if (!encontrouNoticia) {
-            System.out.println("Nenhuma notícia cadastrada.");
+        for (Noticia noticia : noticias) {
+            System.out.println("\nTítulo: " + noticia.getTitulo());
+            System.out.println("Tipo: " + noticia.getTipoNoticia());
+            System.out.println("Conteúdo: " + noticia.getConteudo());
+            System.out.println("Data: " + noticia.getDataPublicacao());
+            System.out.println(
+                    "Para: " + (noticia.getTurma() == null
+                            ? "toda a comunidade"
+                            : "turma " + noticia.getTurma().getNome())
+            );
+            System.out.println("Autor: " + noticia.getAutor().getNome());
         }
     }
 
     private void cadastrar(Usuario usuarioLogado) {
         System.out.println("\n========== CADASTRO DE NOTÍCIA ==========");
 
-        System.out.print("ID da notícia: ");
-        String id = console.lerTexto();
+        // o ID e interno: o sistema gera
+        String id = GeradorDeCredenciais.novoId();
 
         System.out.print("Título: ");
         String titulo = console.lerTexto();
@@ -155,18 +160,12 @@ public class TelaNoticia {
                     turmaSelecionada = null;
 
                 } else if (opcaoTurma == 2) {
-                    System.out.print("ID da turma: ");
-                    String idTurma = console.lerTexto();
+                    turmaSelecionada = seletor.escolherTurma(sistema, "Turma da notícia", usuarioLogado);
 
-                    List<Turma> turmas =
-                            sistema.pesquisarTurmaPorId(idTurma, usuarioLogado);
-
-                    if (turmas.isEmpty()) {
-                        System.out.println("Turma não encontrada.");
+                    if (turmaSelecionada == null) {
+                        System.out.println("Cadastro cancelado.");
                         return;
                     }
-
-                    turmaSelecionada = turmas.get(0);
 
                 } else {
                     System.out.println("Opção inválida.");
@@ -185,29 +184,10 @@ public class TelaNoticia {
                     return;
                 }
 
-                System.out.println("\nSuas turmas:");
-
-                for (Turma turma : turmas) {
-                    System.out.println(
-                            "ID: " + turma.getIdTurma()
-                                    + " | Tipo: " + turma.getTipoTurma()
-                    );
-                }
-
-                System.out.print("ID da turma: ");
-                String idTurma = console.lerTexto();
-
-                for (Turma turma : turmas) {
-                    if (turma.getIdTurma().equals(idTurma)) {
-                        turmaSelecionada = turma;
-                        break;
-                    }
-                }
+                turmaSelecionada = seletor.escolher("Suas turmas", turmas, Seletor::descricaoDaTurma);
 
                 if (turmaSelecionada == null) {
-                    System.out.println(
-                            "A turma informada não pertence a você."
-                    );
+                    System.out.println("Cadastro cancelado.");
                     return;
                 }
 
@@ -252,21 +232,27 @@ public class TelaNoticia {
             return;
         }
 
-        System.out.print("Digite o ID da notícia que deseja remover: ");
-        String idNoticia = console.lerTexto();
-
         try {
-            // Verifica se a notícia existe antes de removê-la.
-            Noticia noticia = sistema.pesquisarNoticiaPorId(idNoticia, usuarioLogado);
+            // escolhe da lista (do mais recente para o mais antigo)
+            Noticia noticia = seletor.escolher(
+                    "Notícia que deseja remover",
+                    todasAsNoticias(usuarioLogado),
+                    TelaNoticia::descricao
+            );
+
+            if (noticia == null) {
+                System.out.println("Remoção cancelada.");
+                return;
+            }
 
             System.out.println("\nNotícia selecionada:");
-            System.out.println(noticia);
+            System.out.println(descricao(noticia));
 
             System.out.print("Confirma a remoção? (S/N): ");
             String confirmacao = console.lerTexto();
 
             if (confirmacao.equalsIgnoreCase("S")) {
-                sistema.removerNoticia(idNoticia, usuarioLogado);
+                sistema.removerNoticia(noticia.getIdNoticia(), usuarioLogado);
 
                 System.out.println("Notícia removida com sucesso!");
             } else {
@@ -279,6 +265,32 @@ public class TelaNoticia {
         } catch (IllegalArgumentException e) {
             System.out.println("Operação não permitida: " + e.getMessage());
         }
+    }
+
+    // as noticias que o usuario pode ver, da mais recente para a mais antiga
+    private List<Noticia> todasAsNoticias(Usuario usuario) {
+        List<Noticia> todas = new ArrayList<>();
+
+        for (TipoNoticia tipo : TipoNoticia.values()) {
+            try {
+                todas.addAll(sistema.pesquisarNoticiaPorTipo(tipo, usuario));
+            } catch (NoticiaNaoEncontradaException e) {
+                // nao ha noticias deste tipo
+            }
+        }
+
+        todas.sort(Comparator.comparing(Noticia::getDataPublicacao).reversed());
+
+        return todas;
+    }
+
+    private static String descricao(Noticia noticia) {
+        String para = noticia.getTurma() == null
+                ? "toda a comunidade"
+                : "turma " + noticia.getTurma().getNome();
+
+        return noticia.getTitulo() + " | " + noticia.getTipoNoticia() + " | " + para
+                + " | " + Console.formatarData(noticia.getDataPublicacao().toLocalDate());
     }
 
     // CONSULTAR NOTICIAS

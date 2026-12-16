@@ -114,9 +114,16 @@ public class TelaAuditoria {
         }
 
         if (nome == null) {
-            return id;
+            return abreviar(id);
         }
 
-        return id == null || nome.contains(id) ? nome : nome + " (" + id + ")";
+        return id == null || nome.contains(id) ? nome : nome + " (" + abreviar(id) + ")";
+    }
+
+    // IDs gerados pelo sistema sao longos (UUID): mostra so o comeco, que basta para rastrear
+    private static String abreviar(String id) {
+        return id.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+                ? id.substring(0, 8)
+                : id;
     }
 }

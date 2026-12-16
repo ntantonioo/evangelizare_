@@ -98,16 +98,21 @@ class Seletor {
             }
         }
 
-        turmas.sort(java.util.Comparator.comparing(Turma::getIdTurma));
+        turmas.sort(java.util.Comparator.comparing(Turma::getNome, String.CASE_INSENSITIVE_ORDER));
 
         return turmas;
+    }
+
+    // como a turma aparece nas listas: o nome e a etapa
+    static String descricaoDaTurma(Turma turma) {
+        return turma.getNome() + " | " + turma.getTipoTurma();
     }
 
     Turma escolherTurma(SistemaEvangelizare sistema, String titulo, Usuario operador) {
         return escolher(
                 titulo,
                 todasAsTurmas(sistema, operador),
-                t -> t.getIdTurma() + " | " + t.getTipoTurma()
+                Seletor::descricaoDaTurma
         );
     }
 

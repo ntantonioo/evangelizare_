@@ -6,6 +6,7 @@ import exception.CatequistaNaoEncontradoException;
 import exception.TurmaNaoEncontradaException;
 
 import model.*;
+import security.GeradorDeCredenciais;
 import ui.Console;
 import service.SistemaEvangelizare;
 
@@ -53,8 +54,11 @@ public class TelaTurma {
                 return;
         }
 
-        System.out.print("Digite o ID da turma: ");
-        String idTurma = console.lerTexto().trim();
+        System.out.print("Nome da turma (ex.: Crisma Jovem 2026 - sábado): ");
+        String nome = console.lerTexto().trim();
+
+        // o ID e interno: o sistema gera
+        String idTurma = GeradorDeCredenciais.novoId();
 
         Catequista primeiroCatequista = escolherCatequista("primeiro catequista", operador);
 
@@ -66,6 +70,7 @@ public class TelaTurma {
         try {
             Turma turma = new Turma(
                     idTurma,
+                    nome,
                     tipoTurma,
                     primeiroCatequista
             );
@@ -97,7 +102,7 @@ public class TelaTurma {
             sistema.cadastrarTurma(turma, operador);
 
             System.out.println("Turma cadastrada com sucesso!");
-            System.out.println("ID da turma: " + turma.getIdTurma());
+            System.out.println("Turma: " + turma.getNome());
             System.out.println("Etapa: " + turma.getTipoTurma());
             System.out.println("Catequistas responsáveis:");
 
@@ -120,28 +125,17 @@ public class TelaTurma {
     public void editar(Usuario operador) {
         System.out.println("\n========== EDITAR TURMA ==========");
 
-        System.out.println("Digite o ID da turma que deseja editar: ");
-        String idTurma = console.lerTexto().trim();
+        Turma turmaAtual = seletor.escolherTurma(sistema, "Turma que deseja editar", operador);
 
-        List<Turma> turmasEncontradas;
-
-        try {
-            turmasEncontradas = sistema.pesquisarTurmaPorId(idTurma, operador);
-
-        } catch (TurmaNaoEncontradaException e) {
-            System.out.println(e.getMessage());
+        if (turmaAtual == null) {
+            System.out.println("Edição cancelada.");
             return;
         }
 
-        if (turmasEncontradas.isEmpty()) {
-            System.out.println("Nenhuma turma encontrada.");
-            return;
-        }
-
-        Turma turmaAtual = turmasEncontradas.get(0);
+        String idTurma = turmaAtual.getIdTurma();
 
         System.out.println("\n========== DADOS ATUAIS DA TURMA ==========");
-        System.out.println("ID: " + turmaAtual.getIdTurma());
+        System.out.println("Nome: " + turmaAtual.getNome());
         System.out.println("Tipo: " + turmaAtual.getTipoTurma());
         System.out.println("Catequistas responsáveis:");
 
@@ -150,6 +144,13 @@ public class TelaTurma {
                     "- " + catequista.getNome()
                             + " (" + catequista.getTelefone() + ")"
             );
+        }
+
+        System.out.print("\nNovo nome da turma (em branco mantém \"" + turmaAtual.getNome() + "\"): ");
+        String novoNome = console.lerTexto().trim();
+
+        if (novoNome.isEmpty()) {
+            novoNome = turmaAtual.getNome();
         }
 
         System.out.println("\nSelecione o novo tipo da turma:");
@@ -196,6 +197,7 @@ public class TelaTurma {
                 case "1":
                     turmaAtualizada = new Turma(
                             idTurma,
+                            novoNome,
                             tipoTurma,
                             turmaAtual.getCatequistas().get(0)
                     );
@@ -217,6 +219,7 @@ public class TelaTurma {
 
                     turmaAtualizada = new Turma(
                             idTurma,
+                            novoNome,
                             tipoTurma,
                             primeiroCatequista
                     );
@@ -254,7 +257,7 @@ public class TelaTurma {
             sistema.editarTurma(turmaAtualizada, operador);
 
             System.out.println("\nTurma editada com sucesso!");
-            System.out.println("ID: " + idTurma);
+            System.out.println("Nome: " + turmaAtualizada.getNome());
             System.out.println("Tipo: " + tipoTurma);
             System.out.println("Catequistas responsáveis:");
 
@@ -328,7 +331,7 @@ public class TelaTurma {
         Turma turma = resumo.getTurma();
 
         System.out.println("\n==================================================");
-        System.out.println("TURMA " + turma.getIdTurma() + " | " + turma.getTipoTurma());
+        System.out.println("TURMA " + turma.getNome() + " | " + turma.getTipoTurma());
         System.out.println("==================================================");
 
         System.out.println("Catequistas:");

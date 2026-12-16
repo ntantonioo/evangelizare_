@@ -8,6 +8,7 @@ import exception.AtividadeNaoEncontradaException;
 import exception.CatequistaNaoEncontradoException;
 import exception.TurmaNaoEncontradaException;
 import model.*;
+import security.GeradorDeCredenciais;
 import service.atividade.AtividadeService;
 import service.SistemaEvangelizare;
 import ui.Console;
@@ -17,6 +18,7 @@ public class TelaAtividade {
     private final SistemaEvangelizare sistema;
     private final AtividadeService atividades;
     private final Console console;
+    private final Seletor seletor;
 
     public TelaAtividade(
             SistemaEvangelizare sistema,
@@ -25,6 +27,7 @@ public class TelaAtividade {
         this.sistema = sistema;
         this.atividades = atividades;
         this.console = console;
+        this.seletor = new Seletor(console);
     }
 
     // MENU (catequista e administrador)
@@ -100,17 +103,15 @@ public class TelaAtividade {
                 return;
             }
 
-            System.out.println("\nSuas turmas:");
+            Turma turma = seletor.escolher("Turma da atividade", turmas, Seletor::descricaoDaTurma);
 
-            for (Turma turma : turmas) {
-                System.out.println(
-                        "ID: " + turma.getIdTurma()
-                                + " | Tipo: " + turma.getTipoTurma()
-                );
+            if (turma == null) {
+                System.out.println("Publicação cancelada.");
+                return;
             }
 
-            System.out.println("\nID da atividade: ");
-            String id = console.lerTexto();
+            // o ID e interno: o sistema gera
+            String id = GeradorDeCredenciais.novoId();
 
             System.out.println("Título: ");
             String titulo = console.lerTexto();
@@ -121,11 +122,8 @@ public class TelaAtividade {
             System.out.println("Prazo (dd/mm/aaaa, vazio = sem prazo): ");
             LocalDate prazo = console.lerDataOpcional();
 
-            System.out.println("ID da turma: ");
-            String idTurma = console.lerTexto();
-
             atividades.cadastrarAtividade(
-                    id, titulo, descricao, prazo, idTurma, catequista
+                    id, titulo, descricao, prazo, turma.getIdTurma(), catequista
             );
 
             System.out.println("\nAtividade publicada com sucesso!");
@@ -167,11 +165,19 @@ public class TelaAtividade {
     private void alterar(Usuario usuarioLogado) {
         System.out.println("\n========== ALTERAR ATIVIDADE ==========");
 
-        System.out.println("ID da atividade: ");
-        String id = console.lerTexto();
-
         try {
-            Atividade atual = atividades.pesquisarAtividadePorId(id, usuarioLogado);
+            Atividade atual = seletor.escolher(
+                    "Atividade que deseja alterar",
+                    atividades.pesquisarAtividadesDisponiveisPara(usuarioLogado),
+                    TelaAtividade::descricaoCurta
+            );
+
+            if (atual == null) {
+                System.out.println("Alteração cancelada.");
+                return;
+            }
+
+            String id = atual.getIdAtividade();
 
             System.out.println();
             exibir(atual);
@@ -235,11 +241,19 @@ public class TelaAtividade {
     private void remover(Usuario usuarioLogado) {
         System.out.println("\n========== REMOVER ATIVIDADE ==========");
 
-        System.out.println("ID da atividade: ");
-        String id = console.lerTexto();
-
         try {
-            Atividade atividade = atividades.pesquisarAtividadePorId(id, usuarioLogado);
+            Atividade atividade = seletor.escolher(
+                    "Atividade que deseja remover",
+                    atividades.pesquisarAtividadesDisponiveisPara(usuarioLogado),
+                    TelaAtividade::descricaoCurta
+            );
+
+            if (atividade == null) {
+                System.out.println("Remoção cancelada.");
+                return;
+            }
+
+            String id = atividade.getIdAtividade();
 
             System.out.println();
             exibir(atividade);
@@ -268,15 +282,23 @@ public class TelaAtividade {
         LocalDate hoje = LocalDate.now();
 
         System.out.println("------------------------------");
-        System.out.println("[" + atividade.getIdAtividade() + "] " + atividade.getTitulo());
+        System.out.println(atividade.getTitulo());
         System.out.println(
-                "Turma: " + atividade.getTurma().getIdTurma()
+                "Turma: " + atividade.getTurma().getNome()
                         + " | Publicada em "
                         + Console.formatarData(atividade.getDataPublicacao())
                         + " por " + atividade.getAutor().getNome()
         );
         System.out.println("Prazo: " + descreverPrazo(atividade, hoje));
         System.out.println("Descrição: " + atividade.getDescricao());
+    }
+
+    // como a atividade aparece nas listas de escolha
+    private static String descricaoCurta(Atividade atividade) {
+        return atividade.getTitulo() + " | turma " + atividade.getTurma().getNome()
+                + " | prazo: " + (atividade.getPrazo() == null
+                ? "sem prazo"
+                : Console.formatarData(atividade.getPrazo()));
     }
 
     private String descreverPrazo(Atividade atividade, LocalDate hoje) {

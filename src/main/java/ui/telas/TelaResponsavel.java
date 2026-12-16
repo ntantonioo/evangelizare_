@@ -40,7 +40,7 @@ public class TelaResponsavel {
             }
 
             System.out.println(
-                    "Turma: " + turma.getIdTurma() + " | " + turma.getTipoTurma()
+                    "Turma: " + turma.getNome() + " | " + turma.getTipoTurma()
             );
             System.out.println("Catequistas responsáveis:");
 
@@ -73,7 +73,7 @@ public class TelaResponsavel {
             System.out.println(
                     "Para: " + (noticia.getTurma() == null
                             ? "toda a comunidade"
-                            : "turma " + noticia.getTurma().getIdTurma())
+                            : "turma " + noticia.getTurma().getNome())
             );
             System.out.println("Autor: " + noticia.getAutor().getNome());
             System.out.println("--------------------------------");
@@ -97,10 +97,10 @@ public class TelaResponsavel {
         for (Atividade atividade : atividades) {
             System.out.println("------------------------------");
             System.out.println(
-                    "[" + atividade.getIdAtividade() + "] " + atividade.getTitulo()
+                    atividade.getTitulo()
             );
             System.out.println(
-                    "Turma: " + atividade.getTurma().getIdTurma()
+                    "Turma: " + atividade.getTurma().getNome()
                             + " | Publicada em "
                             + Console.formatarData(atividade.getDataPublicacao())
                             + " por " + atividade.getAutor().getNome()
