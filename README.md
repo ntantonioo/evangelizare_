@@ -71,6 +71,16 @@ O sistema contempla diferentes modalidades de catequese:
 - **Tratamento de exceções** — identificação e tratamento de situações excepcionais.
 - **Git e GitHub** — versionamento e gerenciamento do código-fonte.
 
+## 🧪 Testes e integração contínua
+
+Os testes automatizados ficam em `src/test/java` e usam JUnit 5. Para rodá-los:
+
+```
+mvn test
+```
+
+A cada envio para a branch `main` e a cada pull request, o GitHub Actions (`.github/workflows/ci.yml`) compila o projeto, roda todos os testes e gera o JAR executável. Se nenhum teste for encontrado, a execução falha de propósito: o Maven, sozinho, termina com sucesso nesse caso ("No tests to run"), e isso esconderia o problema.
+
 ## 🏗️ Organização do projeto
 
 O código é organizado em pacotes de acordo com suas responsabilidades.
