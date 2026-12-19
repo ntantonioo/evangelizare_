@@ -1,1 +1,22 @@
-dados/
+# Dados gerados em execução
+/dados/
+
+# Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Outras IDEs
+.vscode/
+.classpath
+.project
+.settings/
+
+# Diversos
+*.log
+.DS_Store
