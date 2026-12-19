@@ -1,0 +1,2 @@
+# arquivos do GitHub Actions ficam sempre com quebra de linha LF
+*.yml text eol=lf
