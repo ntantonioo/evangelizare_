@@ -73,7 +73,7 @@ O sistema contempla diferentes modalidades de catequese:
 
 ## 🧪 Testes e integração contínua
 
-Os testes automatizados ficam em `src/test/java` e usam JUnit 5. Para rodá-los:
+Os testes automatizados ficam em `core/src/test/java` e `terminal/src/test/java` e usam JUnit 5. Para rodá-los:
 
 ```
 mvn test
@@ -81,19 +81,17 @@ mvn test
 
 A cada envio para a branch `main` e a cada pull request, o GitHub Actions (`.github/workflows/ci.yml`) compila o projeto, roda todos os testes e gera o JAR executável. Se nenhum teste for encontrado, a execução falha de propósito: o Maven, sozinho, termina com sucesso nesse caso ("No tests to run"), e isso esconderia o problema.
 
+`mvn test` na raiz roda os testes de todos os módulos. O JAR executável do terminal é gerado por `mvn package`, em `terminal/target/`.
+
+
 ## 🏗️ Organização do projeto
 
-O código é organizado em pacotes de acordo com suas responsabilidades.
+O código é organizado em módulos e pacotes de acordo com suas responsabilidades.
 
-| Pacote | Responsabilidade |
+| Módulo | Responsabilidade |
 |---|---|
-| `model` | Representação das entidades do sistema, como usuários, turmas e notícias. |
-| `service` | Implementação das regras de negócio e operações do sistema. |
-| `service.auditoria` | Registro de ações: a consulta (só administrador) e o Proxy que anota cada operação sem mexer nas regras. |
-| `exception` | Exceções específicas para situações como registros não encontrados. |
-| `persistencia` | Banco de dados SQLite: esquema (versão 5, com migrações encadeadas), leitura, gravação das diferenças e a gravação automática após cada alteração.
-|`security`| Hash e política de senhas. 
-| `ui` | Interface de interação com o usuário, atualmente por meio do terminal, dividida em ui.menus e ui.telas. |
+| `core` | As regras, o banco e a montagem do sistema: `model` (entidades como usuários, turmas e notícias), `service` (regras de negócio e operações; `service.auditoria` registra as ações: a consulta é só do administrador, e o Proxy anota cada operação sem mexer nas regras), `exception` (exceções específicas, como registros não encontrados), `persistencia` (banco SQLite: esquema na versão 5, com migrações encadeadas, leitura, gravação das diferenças e gravação automática após cada alteração), `security` (hash e política de senhas) e `aplicacao` (a montagem do sistema). |
+| `terminal` | A interface de terminal (`ui`), dividida em `ui.menus` e `ui.telas`. |
 
 Essa separação busca facilitar a manutenção, a leitura e a evolução do código.
 
