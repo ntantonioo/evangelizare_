@@ -1,20 +1,12 @@
 package ui;
 
-import java.nio.file.Path;
-
+import aplicacao.Aplicacao;
 import model.Administrador;
-import persistencia.PersistenciaAutomatica;
 import persistencia.PersistenciaException;
-import persistencia.RepositorioSqlite;
 import service.SistemaEvangelizare;
-import service.SistemaEvangelizareMap;
 import service.atividade.AtividadeService;
-import service.atividade.AtividadeServiceMap;
-import service.auditoria.AuditoriaAutomatica;
 import service.auditoria.AuditoriaService;
-import service.auditoria.AuditoriaServiceMap;
 import service.responsavel.ResponsavelService;
-import service.responsavel.ResponsavelServiceMap;
 import ui.menus.MenuAdministrador;
 import ui.menus.MenuCatequisando;
 import ui.menus.MenuCatequista;
@@ -26,17 +18,10 @@ public class Main {
 
     public static void main(String[] args) {
 
-        SistemaEvangelizareMap sistemaBase = new SistemaEvangelizareMap();
-        AtividadeServiceMap atividadesBase = new AtividadeServiceMap(sistemaBase);
-        AuditoriaServiceMap auditoriaBase = new AuditoriaServiceMap(sistemaBase);
-
-        RepositorioSqlite repositorio;
-        PersistenciaAutomatica persistencia;
+        Aplicacao aplicacao;
 
         try {
-            repositorio = RepositorioSqlite.abrir(caminhoDoBanco());
-            persistencia = new PersistenciaAutomatica(repositorio, sistemaBase, atividadesBase, auditoriaBase);
-            persistencia.carregar();
+            aplicacao = Aplicacao.abrir(Aplicacao.caminhoDoBanco());
         } catch (PersistenciaException e) {
             System.err.println("Não foi possível abrir o banco de dados: " + e.getMessage());
             System.err.println("O sistema não foi iniciado, para não colocar os dados em risco.");
@@ -44,17 +29,12 @@ public class Main {
             return;
         }
 
-        Runtime.getRuntime().addShutdownHook(new Thread(repositorio::close));
+        Runtime.getRuntime().addShutdownHook(new Thread(aplicacao::close));
 
-        // De dentro para fora: o registro de ações anota a operação, e a persistência grava
-        // a operação e a linha do registro na mesma transação.
-        AuditoriaAutomatica auditada = new AuditoriaAutomatica(auditoriaBase, sistemaBase, atividadesBase);
-
-        SistemaEvangelizare sistema = persistencia.envolver(
-                SistemaEvangelizare.class, auditada.envolver(SistemaEvangelizare.class, sistemaBase));
-        AtividadeService atividadeService = persistencia.envolver(
-                AtividadeService.class, auditada.envolver(AtividadeService.class, atividadesBase));
-        AuditoriaService auditoriaService = auditoriaBase;
+        SistemaEvangelizare sistema = aplicacao.sistema();
+        AtividadeService atividadeService = aplicacao.atividades();
+        AuditoriaService auditoriaService = aplicacao.auditoria();
+        ResponsavelService responsavelService = aplicacao.responsaveis();
 
         Console console = new Console();
 
@@ -69,7 +49,6 @@ public class Main {
 
         TelaAtividade telaAtividade = new TelaAtividade(sistema, atividadeService, console);
 
-        ResponsavelService responsavelService = new ResponsavelServiceMap(sistema, atividadeService);
         TelaResponsavel telaResponsavel = new TelaResponsavel(responsavelService);
 
         TelaSenha telaSenha = new TelaSenha(sistema, console);
@@ -116,15 +95,5 @@ public class Main {
                     "EVANGELIZARE_ADMIN_SENHA ignorada: " + e.getMessage()
             );
         }
-    }
-
-    private static Path caminhoDoBanco() {
-        String configurado = System.getenv("EVANGELIZARE_BANCO");
-
-        if (configurado == null || configurado.isBlank()) {
-            return Path.of("dados", "evangelizare.db");
-        }
-
-        return Path.of(configurado.trim());
     }
 }

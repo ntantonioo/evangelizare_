@@ -39,14 +39,14 @@ jobs:
       - name: Conferir que os testes rodaram
         run: |
           total=0
-          for relatorio in target/surefire-reports/TEST-*.xml; do
+          for relatorio in */target/surefire-reports/TEST-*.xml; do
             [ -e "$relatorio" ] || continue
             n=$(grep -o -m1 'tests="[0-9]*"' "$relatorio" | head -1 | grep -o '[0-9]*')
             total=$((total + n))
           done
           echo "Testes executados: $total"
           if [ "$total" -eq 0 ]; then
-            echo "::error::Nenhum teste foi executado. Os testes devem ficar em src/test/java."
+            echo "::error::Nenhum teste foi executado. Os testes devem ficar em src/test/java de cada módulo."
             exit 1
           fi
 
@@ -55,8 +55,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: relatorios-dos-testes
-          path: target/surefire-reports/
+          path: "**/target/surefire-reports/"
           if-no-files-found: ignore
 
-      - name: Empacotar o JAR executavel
+      - name: Empacotar o JAR executavel do terminal
         run: mvn -B -ntp -DskipTests package
