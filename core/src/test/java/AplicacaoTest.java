@@ -93,6 +93,39 @@ class AplicacaoTest {
     }
 
     @Test
+    @DisplayName("o login registra a entrada e a senha errada, e os dois voltam depois de reiniciar")
+    void loginRegistradoEPersistido() {
+        try (Aplicacao a = Aplicacao.abrir(banco())) {
+            a.sistema().cadastrarAdministradorInicial(
+                    new Administrador("ADM001", "Administrador", "83999999999", 30, "admin1234"));
+
+            assertEquals(service.autenticacao.ResultadoDoLogin.Situacao.CREDENCIAIS_INVALIDAS,
+                    a.autenticacao().entrar("ADM001", "senha-errada").getSituacao());
+            assertTrue(a.autenticacao().entrar("ADM001", "admin1234").isEntrou());
+        }
+
+        try (Aplicacao a = Aplicacao.abrir(banco())) {
+            List<AcaoAuditada> acoes = a.auditoria().pesquisarRegistrosDeAuditoria(null, null, null, admin(a))
+                    .stream().map(RegistroDeAuditoria::getAcao).toList();
+
+            assertTrue(acoes.contains(AcaoAuditada.LOGIN_FALHOU), acoes.toString());
+            assertTrue(acoes.contains(AcaoAuditada.LOGIN), acoes.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("a sessão do site acha o usuário cadastrado pelo ID")
+    void usuarioDaSessao() {
+        try (Aplicacao a = Aplicacao.abrir(banco())) {
+            a.sistema().cadastrarAdministradorInicial(
+                    new Administrador("ADM001", "Administrador", "83999999999", 30, "admin1234"));
+
+            assertEquals("Administrador", a.autenticacao().pesquisarUsuarioDaSessao("ADM001").getNome());
+            assertNull(a.autenticacao().pesquisarUsuarioDaSessao("NAO-EXISTE"));
+        }
+    }
+
+    @Test
     @DisplayName("o serviço de responsáveis fica ligado ao sistema montado")
     void responsaveisLigado() {
         try (Aplicacao a = Aplicacao.abrir(banco())) {
