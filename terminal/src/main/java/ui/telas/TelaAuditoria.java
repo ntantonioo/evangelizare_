@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import model.AcaoAuditada;
 import model.RegistroDeAuditoria;
 import model.ResultadoAuditoria;
 import model.Usuario;
@@ -80,15 +81,24 @@ public class TelaAuditoria {
                         + "  " + quem(registro));
 
         if (registro.getResultado() == ResultadoAuditoria.NEGADO) {
-            System.out.println("   NEGADO (sem permissão): tentou "
-                    + registro.getAcao().getPedido() + ": " + alvo(registro));
+            System.out.println("   NEGADO: tentou " + registro.getAcao().getPedido()
+                    + (eventoDoProprioUsuario(registro.getAcao()) ? "" : ": " + alvo(registro)));
         } else {
-            System.out.println("   " + registro.getAcao().getDescricao() + ": " + alvo(registro));
+            System.out.println("   " + registro.getAcao().getDescricao()
+                    + (eventoDoProprioUsuario(registro.getAcao()) ? "" : ": " + alvo(registro)));
         }
 
         if (registro.getDetalhe() != null && !registro.getDetalhe().isBlank()) {
             System.out.println("   " + registro.getDetalhe());
         }
+    }
+
+    // entrar e sair já dizem tudo sobre a pessoa na primeira linha: o alvo seria repetir o nome
+    private static boolean eventoDoProprioUsuario(AcaoAuditada acao) {
+        return acao == AcaoAuditada.LOGIN
+                || acao == AcaoAuditada.LOGIN_FALHOU
+                || acao == AcaoAuditada.LOGIN_BLOQUEADO
+                || acao == AcaoAuditada.LOGOUT;
     }
 
     private static String quem(RegistroDeAuditoria registro) {
