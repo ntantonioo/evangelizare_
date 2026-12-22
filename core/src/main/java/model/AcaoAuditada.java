@@ -27,6 +27,12 @@ public enum AcaoAuditada {
     REDEFINIR_SENHA("gerou um novo código de acesso para", "gerar um novo código de acesso para"),
     ALTERAR_SENHA("alterou a própria senha", "alterar a própria senha"),
 
+    LOGIN("entrou no sistema", "entrar no sistema"),
+    LOGIN_FALHOU("errou a senha ao tentar entrar no sistema", "entrar no sistema com a senha errada"),
+    LOGIN_BLOQUEADO("teve o acesso bloqueado por tentativas erradas", "entrar no sistema (acesso bloqueado)"),
+    LOGOUT("saiu do sistema", "sair do sistema"),
+    DESBLOQUEAR_ACESSO("desbloqueou o acesso de", "desbloquear o acesso de"),
+
     CADASTRAR_NOTICIA("publicou a notícia", "publicar a notícia"),
     REMOVER_NOTICIA("removeu a notícia", "remover a notícia"),
 

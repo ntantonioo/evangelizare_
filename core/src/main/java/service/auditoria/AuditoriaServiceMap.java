@@ -78,6 +78,28 @@ public class AuditoriaServiceMap implements AuditoriaService {
         return texto == null ? "" : texto.toLowerCase();
     }
 
+    // Eventos de acesso (entrar, sair, desbloquear) não passam pelo Proxy das operações:
+    // o serviço de login registra por aqui. O operador e o alvo podem ser nulos (login inexistente).
+    public synchronized RegistroDeAuditoria registrarEvento(
+            Usuario operador,
+            AcaoAuditada acao,
+            Usuario alvo,
+            ResultadoAuditoria resultado,
+            String detalhe) {
+
+        return registrar(
+                operador == null ? null : operador.getId(),
+                operador == null ? null : operador.getNome(),
+                DescreveAlvos.perfilDe(operador),
+                acao,
+                "USUARIO",
+                alvo == null ? null : alvo.getId(),
+                alvo == null ? null : alvo.getNome(),
+                resultado,
+                detalhe
+        );
+    }
+
     //gravação (usada pela AuditoriaAutomatica, no mesmo pacote)
 
     synchronized RegistroDeAuditoria registrar(

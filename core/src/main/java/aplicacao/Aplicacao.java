@@ -9,6 +9,8 @@ import service.SistemaEvangelizare;
 import service.SistemaEvangelizareMap;
 import service.atividade.AtividadeService;
 import service.atividade.AtividadeServiceMap;
+import service.autenticacao.AutenticacaoService;
+import service.autenticacao.AutenticacaoServiceMap;
 import service.auditoria.AuditoriaAutomatica;
 import service.auditoria.AuditoriaService;
 import service.auditoria.AuditoriaServiceMap;
@@ -24,6 +26,7 @@ public final class Aplicacao implements AutoCloseable {
     private final AtividadeService atividades;
     private final ResponsavelService responsaveis;
     private final AuditoriaService auditoria;
+    private final AutenticacaoService autenticacao;
     private boolean fechada = false;
 
     private Aplicacao(
@@ -31,12 +34,14 @@ public final class Aplicacao implements AutoCloseable {
             SistemaEvangelizare sistema,
             AtividadeService atividades,
             ResponsavelService responsaveis,
-            AuditoriaService auditoria) {
+            AuditoriaService auditoria,
+            AutenticacaoService autenticacao) {
         this.repositorio = repositorio;
         this.sistema = sistema;
         this.atividades = atividades;
         this.responsaveis = responsaveis;
         this.auditoria = auditoria;
+        this.autenticacao = autenticacao;
     }
 
     // Abre o banco e carrega os dados. Se o banco não abrir, lança PersistenciaException e
@@ -63,7 +68,12 @@ public final class Aplicacao implements AutoCloseable {
                     AtividadeService.class, auditada.envolver(AtividadeService.class, atividadesBase));
             ResponsavelService responsaveis = new ResponsavelServiceMap(sistema, atividades);
 
-            return new Aplicacao(repositorio, sistema, atividades, responsaveis, auditoriaBase);
+            // o login registra os próprios eventos (entrar, sair); por isso fica de fora do Proxy do
+            // registro de ações, mas dentro da persistência, que grava a linha do registro
+            AutenticacaoService autenticacao = persistencia.envolver(
+                    AutenticacaoService.class, new AutenticacaoServiceMap(sistemaBase, auditoriaBase));
+
+            return new Aplicacao(repositorio, sistema, atividades, responsaveis, auditoriaBase, autenticacao);
 
         } catch (RuntimeException e) { // inclui a PersistenciaException
             repositorio.close(); // não deixa o arquivo do banco preso se a carga falhar
@@ -98,6 +108,10 @@ public final class Aplicacao implements AutoCloseable {
 
     public AuditoriaService auditoria() {
         return auditoria;
+    }
+
+    public AutenticacaoService autenticacao() {
+        return autenticacao;
     }
 
     @Override

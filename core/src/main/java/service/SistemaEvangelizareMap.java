@@ -548,6 +548,12 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
         };
     }
 
+    // Para o login do site: a sessão guarda só o ID, e a cada pedido o site precisa do usuário.
+    // Está fora da interface SistemaEvangelizare de propósito: quem usa as telas não o enxerga.
+    public Usuario usuarioDaSessao(String idUsuario) {
+        return idUsuario == null ? null : usuarios.get(idUsuario);
+    }
+
     @Override
     public String descreverPerfil(String idUsuario) {
         Usuario usuario = idUsuario == null ? null : usuarios.get(idUsuario);
