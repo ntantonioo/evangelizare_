@@ -17,6 +17,8 @@
         <module>core</module>
         <!-- a interface de terminal -->
         <module>terminal</module>
+        <!-- o servidor web (API) -->
+        <module>api</module>
     </modules>
 
     <properties>

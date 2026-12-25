@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.evangelizare</groupId>
+        <artifactId>evangelizare</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>evangelizare-api</artifactId>
+    <packaging>jar</packaging>
+    <name>Evangelizare - API</name>
+    <description>Servidor web (API) do Evangelizare, com Spring Boot.</description>
+
+    <properties>
+        <!-- 4.1.x tem suporte até 31/07/2027. Antes de publicar, suba para o último patch da 4.1 -->
+        <spring-boot.version>4.1.1</spring-boot.version>
+
+        <!-- pacote.da.ClassePrincipal que contém o método main -->
+        <main.class>api.ApiApplication</main.class>
+
+        <!-- o Spring MVC usa os nomes dos parâmetros dos métodos -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- O JUnit fica na versão do projeto (5.x). Este import precisa vir ANTES do BOM do
+                 Spring Boot: quando duas listas definem a mesma versão, vale a que vem primeiro. -->
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- As versões das bibliotecas do Spring (Tomcat, Jackson, etc.) vêm daqui -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.evangelizare</groupId>
+            <artifactId>evangelizare-core</artifactId>
+        </dependency>
+
+        <!-- Spring MVC com o Tomcat embutido -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- Testes -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Gera um JAR executável com tudo dentro: java -jar api/target/evangelizare-api-1.0.0-SNAPSHOT.jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <configuration>
+                    <mainClass>${main.class}</mainClass>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
