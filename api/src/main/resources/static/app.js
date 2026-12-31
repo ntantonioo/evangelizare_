@@ -69,6 +69,22 @@ function mostrarCodigos(acessos) {
     botao('Já anotei', () => d.close()));
   d.showModal();
 }
+// Remover fica em vermelho; com mais de 3 ações, as demais vão para "Mais".
+const link = ([texto, fn]) => botao(texto, fn, texto === 'Remover' ? 'lk d' : 'lk');
+function acoesDaLinha(acoes, item) {
+  if (acoes.length <= 3) return acoes.map(link);
+  const principais = acoes.filter(([t]) => t === 'Editar' || t === 'Remover');
+  const outras = acoes.filter(a => !principais.includes(a));
+  const mais = botao('Mais', () => {
+    const d = $('#dlg');
+    d.replaceChildren(el('h2', {}, item.nome ?? item.titulo),
+      el('div', { className: 'opcoes' }, outras.map(([t, fn]) =>
+        botao(t, async () => { d.close(); await fn(); }, 'ghost')),
+        botao('Fechar', () => d.close())));
+    d.showModal();
+  }, 'lk');
+  return [...principais.map(link), mais];
+}
 async function excluir(caminho, nome) {
   if (!confirm(`Remover ${nome}?`)) return;
   await api(caminho, 'DELETE');
@@ -112,6 +128,8 @@ function telaDeSenha() {
 
 const turmas = async () => (await api('turmas')).map(t => [t.id, t.nome]);
 const TIPOS_DE_TURMA = [['CATEQUESE', 'Catequese Infantil'], ['CRISMA_JOVEM', 'Crisma Jovem'], ['CRISMA_ADULTO', 'Crisma Adulto']];
+// aviso de lista vazia
+const vazio = texto => el('p', { className: 'empty' }, texto);
 const catequista = () => eu.perfil === 'CATEQUISTA' || eu.perfil === 'COORDENADOR';
 
 // Cada aba: título, endereço, colunas, novo (opcional) e ações de cada linha.
@@ -134,7 +152,7 @@ const ABAS = {
     novo: () => (eu.administrador || catequista()) && (async () => {
       const opcoes = [...(eu.administrador ? [['', 'Geral']] : []), ...await turmas()];
       formulario('Nova notícia', [['titulo', 'Título'], ['conteudo', 'Texto', 'area'],
-        ['tipo', 'Tipo', ['AVISO', 'EVENTO', 'FORMACAO', 'CELEBRACAO'].map(t => [t, t])],
+        ['tipo', 'Tipo', [['AVISO', 'Aviso'], ['EVENTO', 'Evento'], ['FORMACAO', 'Formação'], ['CELEBRACAO', 'Celebração']]],
         ['turmaId', 'Turma', opcoes]],
         async v => { await api('noticias', 'POST', { ...v, turmaId: v.turmaId || null }); });
     }),
@@ -259,15 +277,15 @@ async function tela() {
   if (!a) conteudo = await inicio();
   else {
     let lista;
-    if (!itens.length) lista = el('p', {}, 'Nada por aqui ainda.');
+    if (!itens.length) lista = vazio('Nada por aqui ainda.');
     else if (aba === 'noticias' || aba === 'atividades') {
       lista = el('div', { className: 'cartoes' }, itens.map(i => cartao(aba, i,
-        a.acoes(i).filter(Boolean).map(([t, fn]) => botao(t, fn, 'lk')))));
+        a.acoes(i).filter(Boolean).map(link))));
     } else {
       lista = el('div', { className: 'wrap' }, el('table', {},
         el('tr', {}, a.colunas.map(([t]) => el('th', {}, t)), el('th', {}, '')),
         itens.map(i => el('tr', {}, a.colunas.map(([, f]) => el('td', {}, String(f(i) ?? ''))),
-          el('td', {}, a.acoes(i).filter(Boolean).map(([t, fn]) => botao(t, fn, 'lk')))))));
+          el('td', {}, acoesDaLinha(a.acoes(i).filter(Boolean), i))))));
     }
     conteudo = [el('div', { className: 'top' }, el('h1', {}, a.titulo), novo && botao('Adicionar', novo)), lista];
   }
@@ -289,7 +307,7 @@ async function inicio() {
     return el('section', {},
       el('div', { className: 'top' }, el('h2', {}, titulo),
         itens.length > 3 && botao('Ver todas', async () => { aba = tipo; await tela(); }, 'lk')),
-      itens.length ? itens.slice(0, 3).map(i => cartao(tipo, i)) : el('p', {}, vazio));
+      itens.length ? itens.slice(0, 3).map(i => cartao(tipo, i)) : el('p', { className: 'empty' }, vazio));
   }
   const frase = { RESPONSAVEL: 'Acompanhe de perto a caminhada de quem você ama.',
     CATEQUISANDO: 'Que bom ter você aqui. Veja o que há de novo na sua caminhada.' }[eu.perfil]
