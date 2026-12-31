@@ -68,6 +68,17 @@ class ServidorDePublicacoesTest {
                     .header("Cookie", sessao));
             assertEquals(200, lista.statusCode());
             assertTrue(lista.body().contains("Leitura"));
+
+            // catequista não remove notícia nem consulta o registro de ações
+            assertEquals(403, enviar(cliente, HttpRequest.newBuilder(url.resolve("/api/noticias/x"))
+                    .header("Cookie", sessao).DELETE()).statusCode());
+            assertEquals(403, enviar(cliente, HttpRequest.newBuilder(url.resolve("/api/auditoria"))
+                    .header("Cookie", sessao)).statusCode());
+
+            var registro = enviar(cliente, HttpRequest.newBuilder(url.resolve("/api/auditoria"))
+                    .header("Cookie", cookie));
+            assertEquals(200, registro.statusCode(), registro.body());
+            assertTrue(registro.body().contains("CADASTRAR_NOTICIA"));
         }
     }
 

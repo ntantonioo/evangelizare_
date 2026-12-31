@@ -1797,13 +1797,13 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
                     );
 
             if (!catequistaResponsavel) {
-                throw new IllegalArgumentException(
+                throw new AcessoNegadoException(
                         "O catequista só pode publicar notícias para sua turma."
                 );
             }
 
         } else {
-            throw new IllegalArgumentException(
+            throw new AcessoNegadoException(
                     "Este usuário não tem permissão para publicar notícias."
             );
         }
@@ -1820,7 +1820,7 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
         validarUsuarioLogado(usuarioLogado);
 
         if (!usuarioLogado.ehAdministrador()) {
-            throw new IllegalArgumentException(
+            throw new AcessoNegadoException(
                     "Somente o administrador pode remover notícias."
             );
         }
