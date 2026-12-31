@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import service.SistemaEvangelizare;
 import service.atividade.AtividadeService;
 import service.auditoria.AuditoriaService;
+import service.responsavel.ResponsavelService;
 import service.autenticacao.AutenticacaoService;
 
 @Configuration
@@ -34,6 +35,11 @@ public class ConfiguracaoDaAplicacao {
     @Bean
     public AuditoriaService auditoria(Aplicacao aplicacao) {
         return aplicacao.auditoria();
+    }
+
+    @Bean
+    public ResponsavelService filhos(Aplicacao aplicacao) {
+        return aplicacao.responsaveis();
     }
 
     @Bean

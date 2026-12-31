@@ -5,6 +5,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.List;
 import model.Atividade;
+import model.Responsavel;
+import model.Usuario;
+import service.responsavel.ResponsavelService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import security.GeradorDeCredenciais;
@@ -31,15 +34,20 @@ public class ControladorDeAtividades {
 
     private final AtividadeService atividades;
 
-    public ControladorDeAtividades(AtividadeService atividades) {
+    private final ResponsavelService filhos;
+
+    public ControladorDeAtividades(AtividadeService atividades, ResponsavelService filhos) {
         this.atividades = atividades;
+        this.filhos = filhos;
     }
 
     @GetMapping
     public List<AtividadeDto> listar(HttpServletRequest pedido) {
-        return atividades
-                .pesquisarAtividadesDisponiveisPara(SessaoDoUsuario.usuarioAtual(pedido))
-                .stream().map(AtividadeDto::de).toList();
+        Usuario operador = SessaoDoUsuario.usuarioAtual(pedido);
+        List<Atividade> lista = operador instanceof Responsavel responsavel
+                ? filhos.pesquisarAtividadesDosFilhos(responsavel)
+                : atividades.pesquisarAtividadesDisponiveisPara(operador);
+        return lista.stream().map(AtividadeDto::de).toList();
     }
 
     @GetMapping("/{id}")

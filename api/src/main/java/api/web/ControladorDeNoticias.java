@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import model.Noticia;
+import model.Responsavel;
+import service.responsavel.ResponsavelService;
 import model.TipoNoticia;
 import model.Turma;
 import model.Usuario;
@@ -35,16 +37,23 @@ public class ControladorDeNoticias {
 
     private final SistemaEvangelizare sistema;
 
-    public ControladorDeNoticias(SistemaEvangelizare sistema) {
+    private final ResponsavelService filhos;
+
+    public ControladorDeNoticias(SistemaEvangelizare sistema, ResponsavelService filhos) {
         this.sistema = sistema;
+        this.filhos = filhos;
     }
 
     // Da mais recente para a mais antiga.
     @GetMapping
     public List<NoticiaDto> listar(HttpServletRequest pedido) {
         try {
-            return sistema.pesquisarNoticiasDisponiveisPara(SessaoDoUsuario.usuarioAtual(pedido))
-                    .stream()
+            Usuario operador = SessaoDoUsuario.usuarioAtual(pedido);
+            // o responsável recebe também as notícias das turmas dos filhos
+            List<Noticia> noticias = operador instanceof Responsavel responsavel
+                    ? filhos.pesquisarNoticiasDosFilhos(responsavel)
+                    : sistema.pesquisarNoticiasDisponiveisPara(operador);
+            return noticias.stream()
                     .sorted(Comparator.comparing(Noticia::getDataPublicacao).reversed())
                     .map(NoticiaDto::de)
                     .toList();

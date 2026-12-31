@@ -8,7 +8,7 @@ function el(tag, props, ...filhos) {
 }
 const botao = (texto, onclick, classe = 'btn') =>
   el('button', { type: 'button', className: classe, onclick: () => tentar(onclick) }, texto);
-let eu = null, aba = 'noticias';
+let eu = null, aba = 'inicio';
 
 function aviso(texto, erro) {
   const t = $('#toast');
@@ -85,13 +85,13 @@ function telaDeLogin() {
     ev.preventDefault();
     tentar(async () => {
       eu = (await api('sessao', 'POST', { login: usuario.value, senha: senha.value })).usuario;
-      aba = 'noticias';
+      aba = 'inicio';
       await tela();
     });
   };
   $('#app').replaceChildren(el('div', { className: 'login' }, el('div', { className: 'hero' },
-    el('img', { src: 'logo.png', alt: '', width: 120 }), el('h1', {}, 'Evangelizare'),
-    el('p', {}, 'Catequese organizada, comunidade conectada.')), f));
+    el('img', { src: 'logo.png', alt: '', width: 120 }), el('h1', {}, 'Seja bem-vindo!'),
+    el('p', {}, 'Evangelizare: a catequese da nossa comunidade, com notícias e atividades em um só lugar.')), f));
 }
 function telaDeSenha() {
   const atual = el('input', { type: 'password', required: true });
@@ -231,21 +231,61 @@ async function tela() {
   const permitidas = eu.administrador ? Object.keys(ABAS)
     : { CATEQUISTA: ['noticias', 'atividades', 'turmas', 'catequisandos', 'responsaveis'],
         CATEQUISANDO: ['noticias', 'atividades', 'turmas'],
-        RESPONSAVEL: ['noticias', 'turmas', 'catequisandos'] }[eu.perfil] ?? ['noticias'];
+        RESPONSAVEL: ['noticias', 'atividades', 'turmas', 'catequisandos'] }[eu.perfil] ?? ['noticias'];
   const a = ABAS[aba];
-  const itens = await api(a.url);
-  const novo = a.novo?.();
+  const itens = a ? await api(a.url) : [];
+  const novo = a?.novo?.();
   const menu = el('nav', { className: 'side' }, el('div', { className: 'brand' }, 'Evangelizare'),
-    permitidas.map(k => botao(ABAS[k].titulo.split(' (')[0], async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
+    ['inicio', ...permitidas].map(k => botao(ABAS[k]?.titulo.split(' (')[0] ?? 'Início', async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
     el('div', { className: 'sp' }), el('small', {}, eu.nome),
     botao('Sair', async () => { await api('sessao', 'DELETE'); eu = null; telaDeLogin(); }, ''));
-  const tabela = el('table', {},
-    el('tr', {}, a.colunas.map(([t]) => el('th', {}, t)), el('th', {}, '')),
-    itens.map(i => el('tr', {}, a.colunas.map(([, f]) => el('td', {}, String(f(i) ?? ''))),
-      el('td', {}, a.acoes(i).filter(Boolean).map(([t, fn]) => botao(t, fn, 'lk'))))));
-  $('#app').replaceChildren(el('div', { className: 'app' }, menu, el('main', { className: 'main' },
-    el('div', { className: 'top' }, el('h1', {}, a.titulo), novo && botao('Adicionar', novo)),
-    itens.length ? el('div', { className: 'wrap' }, tabela) : el('p', {}, 'Nada por aqui ainda.'))));
+  let conteudo;
+  if (!a) conteudo = await inicio();
+  else {
+    let lista;
+    if (!itens.length) lista = el('p', {}, 'Nada por aqui ainda.');
+    else if (aba === 'noticias' || aba === 'atividades') {
+      lista = el('div', { className: 'cartoes' }, itens.map(i => cartao(aba, i,
+        a.acoes(i).filter(Boolean).map(([t, fn]) => botao(t, fn, 'lk')))));
+    } else {
+      lista = el('div', { className: 'wrap' }, el('table', {},
+        el('tr', {}, a.colunas.map(([t]) => el('th', {}, t)), el('th', {}, '')),
+        itens.map(i => el('tr', {}, a.colunas.map(([, f]) => el('td', {}, String(f(i) ?? ''))),
+          el('td', {}, a.acoes(i).filter(Boolean).map(([t, fn]) => botao(t, fn, 'lk')))))));
+    }
+    conteudo = [el('div', { className: 'top' }, el('h1', {}, a.titulo), novo && botao('Adicionar', novo)), lista];
+  }
+  $('#app').replaceChildren(el('div', { className: 'app' }, menu, el('main', { className: 'main' }, conteudo)));
+}
+
+const data = d => d ? d.slice(0, 10).split('-').reverse().join('/') : '';
+function cartao(tipo, i, acoes = []) {
+  const noticia = tipo === 'noticias';
+  return el('article', { className: 'card' },
+    el('small', {}, noticia ? `${i.turma ?? 'Toda a comunidade'} · ${data(i.dataPublicacao)}`
+      : `${i.turma} · ${i.prazo ? 'entregar até ' + data(i.prazo) : 'sem prazo'}`),
+    el('h3', {}, i.titulo), el('p', {}, noticia ? i.conteudo : i.descricao), el('div', {}, acoes));
+}
+
+async function inicio() {
+  async function secao(tipo, titulo, vazio) {
+    const itens = await api(tipo);
+    return el('section', {},
+      el('div', { className: 'top' }, el('h2', {}, titulo),
+        itens.length > 3 && botao('Ver todas', async () => { aba = tipo; await tela(); }, 'lk')),
+      itens.length ? itens.slice(0, 3).map(i => cartao(tipo, i)) : el('p', {}, vazio));
+  }
+  const frase = { RESPONSAVEL: 'Acompanhe de perto a caminhada de quem você ama.',
+    CATEQUISANDO: 'Que bom ter você aqui. Veja o que há de novo na sua caminhada.' }[eu.perfil]
+    ?? 'Que bom ter você aqui. Obrigado por servir à nossa comunidade.';
+  return [
+    el('header', { className: 'boas-vindas' }, el('img', { src: 'logo.png', alt: '', width: 96 }),
+      el('div', {}, el('h1', {}, `Paz e bem, ${eu.nome.split(' ')[0]}!`), el('p', {}, frase),
+        el('div', { className: 'faixas' }, el('i'), el('i'), el('i'), el('i')))),
+    el('div', { className: 'colunas' },
+      await secao('noticias', 'Notícias', 'Nenhuma notícia por enquanto.'),
+      eu.perfil !== 'ADMINISTRADOR' && await secao('atividades', 'Atividades', 'Nenhuma atividade por enquanto.'))
+  ];
 }
 
 tentar(async () => {
