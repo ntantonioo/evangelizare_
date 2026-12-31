@@ -85,8 +85,20 @@ function acoesDaLinha(acoes, item) {
   }, 'lk');
   return [...principais.map(link), mais];
 }
+// Janela de confirmação no estilo do site: devolve true só se a pessoa confirmar.
+function confirmar(titulo, texto, acao, classe = 'btn') {
+  const d = $('#dlg');
+  return new Promise(resolve => {
+    const responder = sim => { d.close(); resolve(sim); };
+    d.replaceChildren(el('h2', {}, titulo), el('p', {}, texto),
+      el('div', { className: 'row' }, botao('Cancelar', () => responder(false), 'ghost'),
+        botao(acao, () => responder(true), classe)));
+    d.oncancel = () => resolve(false); // tecla Esc
+    d.showModal();
+  });
+}
 async function excluir(caminho, nome) {
-  if (!confirm(`Remover ${nome}?`)) return;
+  if (!await confirmar('Remover', `Remover ${nome}?`, 'Remover', 'btn perigo')) return;
   await api(caminho, 'DELETE');
   await tela();
 }
@@ -136,7 +148,7 @@ const catequista = () => eu.perfil === 'CATEQUISTA' || eu.perfil === 'COORDENADO
 // Ações de acesso (só administrador e coordenador).
 const acesso = p => !eu.administrador ? [] : [
   ['Nova senha', async () => {
-    if (!confirm(`Gerar um novo código para ${p.nome}? A senha atual deixa de valer.`)) return;
+    if (!await confirmar('Nova senha', `Gerar um novo código para ${p.nome}? A senha atual deixa de valer.`, 'Gerar código')) return;
     mostrarCodigos([await api(`usuarios/${p.id}/senha`, 'POST')]);
   }],
   ['Desbloquear', async () => {
@@ -260,6 +272,13 @@ async function formularioDeCatequisando(c) {
   });
 }
 
+// o nome da coluna fica na célula para o CSS mostrar no celular
+function celula(rotulo, ...conteudo) {
+  const td = el('td', {}, ...conteudo);
+  td.setAttribute('data-rotulo', rotulo);
+  return td;
+}
+
 async function tela() {
   if (eu.trocaDeSenhaObrigatoria) return telaDeSenha();
   const permitidas = eu.administrador ? Object.keys(ABAS)
@@ -284,8 +303,8 @@ async function tela() {
     } else {
       lista = el('div', { className: 'wrap' }, el('table', {},
         el('tr', {}, a.colunas.map(([t]) => el('th', {}, t)), el('th', {}, '')),
-        itens.map(i => el('tr', {}, a.colunas.map(([, f]) => el('td', {}, String(f(i) ?? ''))),
-          el('td', {}, acoesDaLinha(a.acoes(i).filter(Boolean), i))))));
+        itens.map(i => el('tr', {}, a.colunas.map(([t, f]) => celula(t, String(f(i) ?? ''))),
+          celula('', acoesDaLinha(a.acoes(i).filter(Boolean), i))))));
     }
     conteudo = [el('div', { className: 'top' }, el('h1', {}, a.titulo), novo && botao('Adicionar', novo)), lista];
   }
