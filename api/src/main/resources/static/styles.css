@@ -64,3 +64,6 @@ article.card:nth-of-type(2n){border-top-color:#F07C24}
 article.card:nth-of-type(3n){border-top-color:#8DB43E}
 article.card p{white-space:pre-line;margin:8px 0}
 article.card small{color:var(--mu)}
+
+/* contorno claro para a logo se destacar no roxo, sem caixa branca */
+.hero img,.boas-vindas img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(255,255,255,.5))}
