@@ -1,0 +1,254 @@
+'use strict';
+// Sem innerHTML nem eventos no HTML: protege contra XSS e respeita a política de segurança.
+const $ = s => document.querySelector(s);
+function el(tag, props, ...filhos) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...filhos.flat().filter(f => f != null && f !== false));
+  return e;
+}
+const botao = (texto, onclick, classe = 'btn') =>
+  el('button', { type: 'button', className: classe, onclick: () => tentar(onclick) }, texto);
+let eu = null, aba = 'noticias';
+
+function aviso(texto, erro) {
+  const t = $('#toast');
+  t.textContent = texto;
+  t.className = 'on' + (erro ? ' err' : '');
+  clearTimeout(aviso.h);
+  aviso.h = setTimeout(() => { t.className = ''; }, 4000);
+}
+async function tentar(fn) {
+  try { await fn(); } catch (e) { aviso(e.message, true); }
+}
+async function api(caminho, method = 'GET', corpo) {
+  const r = await fetch('/api/' + caminho, {
+    method,
+    headers: corpo ? { 'Content-Type': 'application/json' } : {},
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  const dados = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) {
+    if (r.status === 401 && eu) { eu = null; telaDeLogin(); }
+    throw new Error(dados?.mensagem || 'Não foi possível concluir.');
+  }
+  return dados;
+}
+
+// campos: [chave, rótulo, tipo ou lista de opções [valor, texto], valor inicial]
+function formulario(titulo, campos, enviar) {
+  const d = $('#dlg');
+  const entradas = campos.map(([k, rotulo, tipo = 'text', valor]) => {
+    let c;
+    if (Array.isArray(tipo)) c = el('select', {}, tipo.map(([v, t]) => el('option', { value: v }, t)));
+    else if (tipo === 'area') c = el('textarea', { rows: 5 });
+    else c = el('input', { type: tipo });
+    c.name = k;
+    if (valor != null) c.value = valor;
+    return el('label', {}, rotulo, c);
+  });
+  const f = el('form', {}, el('h2', {}, titulo), entradas,
+    el('button', { className: 'btn' }, 'Salvar'), botao('Cancelar', () => d.close(), 'ghost'));
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    tentar(async () => {
+      const acessos = await enviar(Object.fromEntries(new FormData(f)));
+      d.close();
+      await tela();
+      if (acessos?.length) mostrarCodigos(acessos);
+      else aviso('Salvo.');
+    });
+  };
+  d.replaceChildren(f);
+  d.showModal();
+}
+function mostrarCodigos(acessos) {
+  const d = $('#dlg');
+  d.replaceChildren(el('h2', {}, 'Primeiro acesso'),
+    el('p', {}, 'Anote agora: o código vale 7 dias e não aparece de novo.'),
+    ...acessos.map(a => el('p', {}, `${a.nome ?? ''} | usuário: ${a.login} | código: ${a.codigo}`)),
+    botao('Já anotei', () => d.close()));
+  d.showModal();
+}
+async function excluir(caminho, nome) {
+  if (!confirm(`Remover ${nome}?`)) return;
+  await api(caminho, 'DELETE');
+  await tela();
+}
+
+function telaDeLogin() {
+  const usuario = el('input', { autocomplete: 'username', required: true });
+  const senha = el('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const f = el('form', { className: 'lf' }, el('h2', {}, 'Entrar'),
+    el('label', {}, 'Usuário', usuario), el('label', {}, 'Senha ou código de acesso', senha),
+    el('button', { className: 'btn' }, 'Entrar'));
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    tentar(async () => {
+      eu = (await api('sessao', 'POST', { login: usuario.value, senha: senha.value })).usuario;
+      aba = 'noticias';
+      await tela();
+    });
+  };
+  $('#app').replaceChildren(el('div', { className: 'login' }, el('div', { className: 'hero' },
+    el('img', { src: 'logo.png', alt: '', width: 120 }), el('h1', {}, 'Evangelizare'),
+    el('p', {}, 'Catequese organizada, comunidade conectada.')), f));
+}
+function telaDeSenha() {
+  const atual = el('input', { type: 'password', required: true });
+  const nova = el('input', { type: 'password', required: true });
+  const f = el('form', { className: 'lf' }, el('h2', {}, 'Crie a sua senha'),
+    el('label', {}, 'Código ou senha atual', atual), el('label', {}, 'Nova senha', nova),
+    el('button', { className: 'btn' }, 'Salvar'));
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    tentar(async () => {
+      await api('usuario/senha', 'PUT', { senhaAtual: atual.value, novaSenha: nova.value });
+      eu = await api('sessao');
+      await tela();
+    });
+  };
+  $('#app').replaceChildren(f);
+}
+
+const turmas = async () => (await api('turmas')).map(t => [t.id, t.nome]);
+const TIPOS_DE_TURMA = [['CATEQUESE', 'Catequese Infantil'], ['CRISMA_JOVEM', 'Crisma Jovem'], ['CRISMA_ADULTO', 'Crisma Adulto']];
+const catequista = () => eu.perfil === 'CATEQUISTA' || eu.perfil === 'COORDENADOR';
+
+// Cada aba: título, endereço, colunas, novo (opcional) e ações de cada linha.
+const ABAS = {
+  noticias: {
+    titulo: 'Notícias', url: 'noticias',
+    colunas: [['Título', n => n.titulo], ['Texto', n => n.conteudo], ['Turma', n => n.turma ?? 'Geral']],
+    novo: () => (eu.administrador || catequista()) && (async () => {
+      const opcoes = [...(eu.administrador ? [['', 'Geral']] : []), ...await turmas()];
+      formulario('Nova notícia', [['titulo', 'Título'], ['conteudo', 'Texto', 'area'],
+        ['tipo', 'Tipo', ['AVISO', 'EVENTO', 'FORMACAO', 'CELEBRACAO'].map(t => [t, t])],
+        ['turmaId', 'Turma', opcoes]],
+        async v => { await api('noticias', 'POST', { ...v, turmaId: v.turmaId || null }); });
+    }),
+    acoes: n => eu.administrador ? [['Remover', () => excluir('noticias/' + n.id, n.titulo)]] : []
+  },
+  atividades: {
+    titulo: 'Atividades', url: 'atividades',
+    colunas: [['Título', a => a.titulo], ['Descrição', a => a.descricao], ['Prazo', a => a.prazo ?? 'Sem prazo'], ['Turma', a => a.turma]],
+    novo: () => catequista() && (async () => formulario('Nova atividade',
+      [['titulo', 'Título'], ['descricao', 'Descrição', 'area'], ['prazo', 'Prazo (opcional)', 'date'], ['turmaId', 'Turma', await turmas()]],
+      async v => { await api('atividades', 'POST', { ...v, prazo: v.prazo || null }); })),
+    acoes: a => [
+      catequista() && ['Editar', () => formulario('Editar atividade',
+        [['titulo', 'Título', 'text', a.titulo], ['descricao', 'Descrição', 'area', a.descricao], ['prazo', 'Prazo', 'date', a.prazo]],
+        async v => { await api('atividades/' + a.id, 'PUT', { ...v, prazo: v.prazo || null }); })],
+      (eu.administrador || catequista()) && ['Remover', () => excluir('atividades/' + a.id, a.titulo)]
+    ]
+  },
+  turmas: {
+    titulo: 'Turmas', url: 'turmas',
+    colunas: [['Nome', t => t.nome], ['Tipo', t => Object.fromEntries(TIPOS_DE_TURMA)[t.tipo]], ['Catequistas', t => t.catequistas.map(c => c.nome).join(', ')]],
+    novo: () => eu.administrador && (() => formularioDeTurma()),
+    acoes: t => eu.administrador ? [['Editar', () => formularioDeTurma(t)], ['Remover', () => excluir('turmas/' + t.id, t.nome)]] : []
+  },
+  catequisandos: {
+    titulo: 'Catequisandos', url: 'catequisandos?nome=',
+    colunas: [['Nome', c => c.nome], ['Idade', c => c.idade], ['Telefone', c => c.telefone], ['Turma', c => c.turmaNome ?? 'Aguardando turma'],
+      ['Responsáveis', c => c.responsaveis.map(r => `${r.nome} (${r.parentesco})`).join(', ')]],
+    novo: () => (eu.administrador || catequista()) && (() => formularioDeCatequisando()),
+    acoes: c => (eu.administrador || catequista()) ? [
+      ['Editar', () => formularioDeCatequisando(c)],
+      eu.administrador && ['Turma', async () => formulario('Definir turma', [['turmaId', 'Turma', await turmas(), c.turmaId]],
+        v => api(`catequisandos/${c.id}/turma`, 'PUT', v))],
+      ['Remover', () => excluir('catequisandos/' + c.id, c.nome)]
+    ] : []
+  },
+  catequistas: {
+    titulo: 'Catequistas', url: 'catequistas',
+    colunas: [['Nome', c => c.nome], ['Telefone', c => c.telefone], ['Ingresso', c => c.anoDeIngresso], ['Coordenador', c => c.coordenador ? 'Sim' : 'Não']],
+    novo: () => () => formularioDeCatequista(),
+    acoes: c => [
+      ['Editar', () => formularioDeCatequista(c)],
+      ['Turma', async () => formulario('Transferir', [['turmaId', 'Nova turma', await turmas()]],
+        async v => { await api(`catequistas/${c.id}/turma`, 'PUT', v); })],
+      [c.coordenador ? 'Tirar coordenação' : 'Tornar coordenador', async () => {
+        await api(`catequistas/${c.id}/coordenador`, 'PUT', { coordenador: !c.coordenador });
+        await tela();
+      }],
+      ['Remover', () => excluir('catequistas/' + c.id, c.nome)]
+    ]
+  },
+  responsaveis: {
+    titulo: 'Responsáveis', url: 'responsaveis',
+    colunas: [['Nome', r => r.nome], ['Telefone', r => r.telefone]], acoes: () => []
+  },
+  auditoria: {
+    titulo: 'Registro de ações (500 mais recentes)', url: 'auditoria',
+    colunas: [['Quando', r => r.quando.slice(0, 16).replace('T', ' ')], ['Quem', r => r.operador], ['Ação', r => r.acao], ['Alvo', r => r.alvo], ['Resultado', r => r.resultado]],
+    acoes: () => []
+  }
+};
+
+function formularioDeTurma(t) {
+  return tentar(async () => {
+    const lista = (await api('catequistas')).map(c => [c.id, c.nome]);
+    formulario(t ? 'Editar turma' : 'Nova turma', [['nome', 'Nome', 'text', t?.nome],
+      ['tipo', 'Tipo', TIPOS_DE_TURMA, t?.tipo],
+      ['c1', 'Catequista', lista, t?.catequistas[0]?.id],
+      ['c2', 'Segundo catequista', [['', 'Nenhum'], ...lista], t?.catequistas[1]?.id ?? '']],
+      async v => {
+        await api(t ? 'turmas/' + t.id : 'turmas', t ? 'PUT' : 'POST',
+          { nome: v.nome, tipo: v.tipo, catequistas: [v.c1, v.c2].filter(Boolean) });
+      });
+  });
+}
+function formularioDeCatequista(c) {
+  formulario(c ? 'Editar catequista' : 'Novo catequista', [
+    ...(c ? [] : [['nome', 'Nome completo']]), ['telefone', 'Telefone', 'tel', c?.telefone],
+    ['idade', 'Idade', 'number', c?.idade], ['anoDeIngresso', 'Ano de ingresso', 'text', c?.anoDeIngresso]],
+    async v => {
+      const r = await api(c ? 'catequistas/' + c.id : 'catequistas', c ? 'PUT' : 'POST', { ...v, idade: Number(v.idade) });
+      return r ? [{ nome: r.catequista.nome, login: r.login, codigo: r.codigo }] : [];
+    });
+}
+async function formularioDeCatequisando(c) {
+  const conhecidos = (await api('responsaveis')).map(r => [r.id, r.nome]);
+  const campos = [
+    ...(c ? [] : [['nome', 'Nome completo']]), ['telefone', 'Telefone', 'tel', c?.telefone], ['idade', 'Idade', 'number', c?.idade],
+    ...(c ? [] : [['turmaId', 'Turma', [...(eu.administrador ? [['', 'Aguardando turma']] : []), ...await turmas()]]]),
+    ['rid', 'Acrescentar responsável já cadastrado', [['', 'Não'], ...conhecidos]],
+    ['rnome', 'Ou novo responsável: nome'], ['rtel', 'Telefone do novo responsável', 'tel'],
+    ['ridade', 'Idade do novo responsável', 'number'], ['parentesco', 'Parentesco']];
+  formulario(c ? 'Editar ' + c.nome : 'Novo catequisando', campos, async v => {
+    // na edição a lista substitui a atual, então os vínculos existentes vão junto
+    const responsaveis = (c?.responsaveis ?? []).map(r => ({ id: r.id, parentesco: r.parentesco }));
+    if (v.rid) responsaveis.push({ id: v.rid, parentesco: v.parentesco });
+    else if (v.rnome) responsaveis.push({ nome: v.rnome, telefone: v.rtel, idade: Number(v.ridade), parentesco: v.parentesco });
+    const corpo = { nome: v.nome, telefone: v.telefone, idade: Number(v.idade), turmaId: v.turmaId || null, responsaveis };
+    if (c) return api('catequisandos/' + c.id, 'PUT', corpo);
+    return (await api('catequisandos', 'POST', corpo)).acessos;
+  });
+}
+
+async function tela() {
+  if (eu.trocaDeSenhaObrigatoria) return telaDeSenha();
+  const permitidas = eu.administrador ? Object.keys(ABAS)
+    : { CATEQUISTA: ['noticias', 'atividades', 'turmas', 'catequisandos', 'responsaveis'],
+        CATEQUISANDO: ['noticias', 'atividades', 'turmas'],
+        RESPONSAVEL: ['noticias', 'turmas', 'catequisandos'] }[eu.perfil] ?? ['noticias'];
+  const a = ABAS[aba];
+  const itens = await api(a.url);
+  const novo = a.novo?.();
+  const menu = el('nav', { className: 'side' }, el('div', { className: 'brand' }, 'Evangelizare'),
+    permitidas.map(k => botao(ABAS[k].titulo.split(' (')[0], async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
+    el('div', { className: 'sp' }), el('small', {}, eu.nome),
+    botao('Sair', async () => { await api('sessao', 'DELETE'); eu = null; telaDeLogin(); }, ''));
+  const tabela = el('table', {},
+    el('tr', {}, a.colunas.map(([t]) => el('th', {}, t)), el('th', {}, '')),
+    itens.map(i => el('tr', {}, a.colunas.map(([, f]) => el('td', {}, String(f(i) ?? ''))),
+      el('td', {}, a.acoes(i).filter(Boolean).map(([t, fn]) => botao(t, fn, 'lk'))))));
+  $('#app').replaceChildren(el('div', { className: 'app' }, menu, el('main', { className: 'main' },
+    el('div', { className: 'top' }, el('h1', {}, a.titulo), novo && botao('Adicionar', novo)),
+    itens.length ? el('div', { className: 'wrap' }, tabela) : el('p', {}, 'Nada por aqui ainda.'))));
+}
+
+tentar(async () => {
+  try { eu = await api('sessao'); } catch { return telaDeLogin(); }
+  await tela();
+});
