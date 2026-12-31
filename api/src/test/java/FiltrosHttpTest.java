@@ -433,7 +433,7 @@ class FiltrosHttpTest {
             sistema.cadastrarCatequista(
                     new Catequista("CAT002", "João Pereira", "83988880002", 35, "senha123", "2019"), admin);
             entrar(navegador, "CAT002");
-            sistema.alterarSenha("CAT002", "senha123", "NovaSenha987");
+            autenticacao.pesquisarUsuarioDaSessao("CAT002").setSenhaProvisoria(false);
             assertEquals(200, get("/api/protegida").status());
 
             sistema.removerCatequista("CAT002", admin);
@@ -475,7 +475,7 @@ class FiltrosHttpTest {
             entrar(navegador, "CAT001");
             assertEquals(403, get("/api/protegida").status());
 
-            sistema.alterarSenha("CAT001", "senha123", "SenhaNova987");
+            autenticacao.pesquisarUsuarioDaSessao("CAT001").setSenhaProvisoria(false);
 
             assertEquals(200, get("/api/protegida").status());
         }

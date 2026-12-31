@@ -17,6 +17,7 @@ public final class SessaoDoUsuario {
     static final String ATRIBUTO_CRIADA_EM = "evangelizare.criadaEm";
 
     // onde o filtro de sessão deixa o usuário já conferido, para o resto do pedido
+    private static final String ATRIBUTO_SENHA = "evangelizare.senhaNoLogin";
     public static final String ATRIBUTO_DO_PEDIDO = "evangelizare.usuario";
 
     private SessaoDoUsuario() {
@@ -34,8 +35,20 @@ public final class SessaoDoUsuario {
         HttpSession sessao = pedido.getSession(true);
 
         sessao.setAttribute(ATRIBUTO_ID, usuario.getId());
+        sessao.setAttribute(ATRIBUTO_SENHA, usuario.getSenha()); // o hash, só no servidor
         sessao.setAttribute(ATRIBUTO_CRIADA_EM, relogio.millis());
         sessao.setMaxInactiveInterval((int) PoliticaDeSessao.OCIOSIDADE.toSeconds());
+    }
+
+    // Depois de o próprio usuário trocar a senha: esta sessão continua valendo, com novo
+    // identificador e sem reiniciar o limite de 8 horas. As outras deixam de valer.
+    public static void renovar(HttpServletRequest pedido, Usuario usuario) {
+        pedido.getSession().setAttribute(ATRIBUTO_SENHA, usuario.getSenha());
+        pedido.changeSessionId();
+    }
+
+    static boolean senhaMudou(HttpSession sessao, Usuario usuario) {
+        return !java.util.Objects.equals(sessao.getAttribute(ATRIBUTO_SENHA), usuario.getSenha());
     }
 
     public static void encerrar(HttpServletRequest pedido) {

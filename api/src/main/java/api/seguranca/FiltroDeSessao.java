@@ -90,8 +90,9 @@ public class FiltroDeSessao implements Filter {
 
         Usuario usuario = autenticacao.pesquisarUsuarioDaSessao(id);
 
-        if (usuario == null) {
+        if (usuario == null || SessaoDoUsuario.senhaMudou(sessao, usuario)) {
             sessao.invalidate();
+            return null;
         }
 
         return usuario;
