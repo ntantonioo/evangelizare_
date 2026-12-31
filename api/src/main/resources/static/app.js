@@ -156,7 +156,7 @@ const ABAS = {
       ['Editar', () => formularioDeCatequisando(c)],
       eu.administrador && ['Turma', async () => formulario('Definir turma', [['turmaId', 'Turma', await turmas(), c.turmaId]],
         v => api(`catequisandos/${c.id}/turma`, 'PUT', v))],
-      ['Remover', () => excluir('catequisandos/' + c.id, c.nome)]
+      ['Remover', () => excluir('catequisandos/' + c.id, c.nome + ' (e o responsável que não tiver outro catequisando)')]
     ] : []
   },
   catequistas: {

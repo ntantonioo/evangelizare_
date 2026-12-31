@@ -106,7 +106,8 @@ class ResponsavelServiceMapTest {
     @Test
     @DisplayName("responsável sem filhos recebe listas vazias, sem erro")
     void semFilhos() {
-        sistema.removerCatequisando("CQS003", admin);
+        // desvincula (em Crisma Adulto o responsável é opcional); remover apagaria a Rita
+        sistema.atualizarCatequisando("CQS003", "83966660002", 30, List.of(), admin);
 
         assertTrue(servico.pesquisarFilhos(rita).isEmpty());
         assertTrue(servico.pesquisarNoticiasDosFilhos(rita).isEmpty());

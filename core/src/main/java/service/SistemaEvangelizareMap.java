@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
@@ -392,6 +394,7 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
         }
         catequisandos.remove(id);
         usuarios.remove(id);
+        removerResponsaveisSemCatequisandos();
     }
 
     // Busca interna, sem conferir permissão: só para uso dentro deste serviço.
@@ -999,6 +1002,20 @@ public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvo
         }
 
         return novos;
+    }
+
+    // Responsável sem nenhum catequisando não fica cadastrado (não guardar dados sem uso).
+    private void removerResponsaveisSemCatequisandos() {
+        Set<String> comVinculo = new HashSet<>();
+        for (Catequisando catequisando : catequisandos.values()) {
+            catequisando.getResponsaveis().forEach(r -> comVinculo.add(r.getId()));
+        }
+        for (String id : List.copyOf(responsaveis.keySet())) {
+            if (!comVinculo.contains(id)) {
+                responsaveis.remove(id);
+                usuarios.remove(id);
+            }
+        }
     }
 
     private void registrarResponsaveis(List<Responsavel> novos) {

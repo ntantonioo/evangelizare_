@@ -430,7 +430,7 @@ class PersistenciaTest {
         }
 
         @Test
-        @DisplayName("remover catequisando apaga os vínculos, mas a conta do responsável fica")
+        @DisplayName("remover catequisando apaga os vínculos e o responsável sem outro catequisando")
         void removerCatequisando() {
             try (Programa p = abrir()) {
                 popular(p);
@@ -440,8 +440,7 @@ class PersistenciaTest {
             try (Programa p = abrir()) {
                 assertThrows(exception.CatequisandoNaoEncontradoException.class,
                         () -> p.sistema.pesquisarCatequisandoPorId("CQS001", admin(p)));
-                assertTrue(p.sistema.autenticarUsuario("RESP-PAULA", "senha123"));
-                assertTrue(p.sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA", admin(p)).isEmpty());
+                assertFalse(p.sistema.autenticarUsuario("RESP-PAULA", "senha123"));
             }
         }
 
@@ -458,8 +457,8 @@ class PersistenciaTest {
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());
 
                 p.sistema.removerCatequisando("CQS001", admin(p));
-                assertEquals(3, p.repositorio.linhasAlteradasNaUltimaSincronizacao(),
-                        "a linha do catequisando e os 2 vínculos com os responsáveis");
+                assertEquals(5, p.repositorio.linhasAlteradasNaUltimaSincronizacao(),
+                        "o catequisando, os 2 vínculos e os 2 responsáveis");
 
                 p.sistema.cadastrarCatequista(new Catequista("CAT009", "Nova", "83900000009", 30, "senha123", "2024"), admin(p));
                 assertEquals(1, p.repositorio.linhasAlteradasNaUltimaSincronizacao());

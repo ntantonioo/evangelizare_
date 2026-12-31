@@ -803,13 +803,24 @@ class SistemaEvangelizareMapTest {
 
         @Test
         @DisplayName("remover o catequisando não remove a conta do responsável")
-        void removerCatequisandoMantemResponsavel() {
+        void removerCatequisandoRemoveResponsavelSemOutroFilho() {
             sistema.cadastrarCatequisando(filho("CQS001", infantil, novoResponsavel("RESP-PAULA"), "Mãe"), admin);
 
             sistema.removerCatequisando("CQS001", admin);
 
+            assertFalse(sistema.autenticarUsuario("RESP-PAULA", "senha123"));
+        }
+
+        @Test
+        @DisplayName("o responsável com outro catequisando continua cadastrado")
+        void removerCatequisandoMantemResponsavelComOutroFilho() {
+            Responsavel paula = novoResponsavel("RESP-PAULA");
+            sistema.cadastrarCatequisando(filho("CQS001", infantil, paula, "Mãe"), admin);
+            sistema.cadastrarCatequisando(filho("CQS002", infantil, paula, "Mãe"), admin);
+
+            sistema.removerCatequisando("CQS001", admin);
+
             assertTrue(sistema.autenticarUsuario("RESP-PAULA", "senha123"));
-            assertTrue(sistema.pesquisarCatequisandosPorResponsavel("RESP-PAULA", admin).isEmpty());
         }
 
         @Test
