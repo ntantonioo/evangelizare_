@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import service.SistemaEvangelizare;
+import service.atividade.AtividadeService;
 import service.autenticacao.AutenticacaoService;
 
 @Configuration
@@ -22,6 +23,11 @@ public class ConfiguracaoDaAplicacao {
     @Bean
     public SistemaEvangelizare sistema(Aplicacao aplicacao) {
         return aplicacao.sistema();
+    }
+
+    @Bean
+    public AtividadeService atividades(Aplicacao aplicacao) {
+        return aplicacao.atividades();
     }
 
     @Bean
