@@ -115,6 +115,18 @@ const TIPOS_DE_TURMA = [['CATEQUESE', 'Catequese Infantil'], ['CRISMA_JOVEM', 'C
 const catequista = () => eu.perfil === 'CATEQUISTA' || eu.perfil === 'COORDENADOR';
 
 // Cada aba: título, endereço, colunas, novo (opcional) e ações de cada linha.
+// Ações de acesso (só administrador e coordenador).
+const acesso = p => !eu.administrador ? [] : [
+  ['Nova senha', async () => {
+    if (!confirm(`Gerar um novo código para ${p.nome}? A senha atual deixa de valer.`)) return;
+    mostrarCodigos([await api(`usuarios/${p.id}/senha`, 'POST')]);
+  }],
+  ['Desbloquear', async () => {
+    await api(`usuarios/${p.id}/desbloqueio`, 'POST');
+    aviso('Acesso desbloqueado.');
+  }]
+];
+
 const ABAS = {
   noticias: {
     titulo: 'Notícias', url: 'noticias',
@@ -156,7 +168,8 @@ const ABAS = {
       ['Editar', () => formularioDeCatequisando(c)],
       eu.administrador && ['Turma', async () => formulario('Definir turma', [['turmaId', 'Turma', await turmas(), c.turmaId]],
         v => api(`catequisandos/${c.id}/turma`, 'PUT', v))],
-      ['Remover', () => excluir('catequisandos/' + c.id, c.nome + ' (e o responsável que não tiver outro catequisando)')]
+      ['Remover', () => excluir('catequisandos/' + c.id, c.nome + ' (e o responsável que não tiver outro catequisando)')],
+      ...acesso(c)
     ] : []
   },
   catequistas: {
@@ -171,12 +184,13 @@ const ABAS = {
         await api(`catequistas/${c.id}/coordenador`, 'PUT', { coordenador: !c.coordenador });
         await tela();
       }],
-      ['Remover', () => excluir('catequistas/' + c.id, c.nome)]
+      ['Remover', () => excluir('catequistas/' + c.id, c.nome)],
+      ...acesso(c)
     ]
   },
   responsaveis: {
     titulo: 'Responsáveis', url: 'responsaveis',
-    colunas: [['Nome', r => r.nome], ['Telefone', r => r.telefone]], acoes: () => []
+    colunas: [['Nome', r => r.nome], ['Telefone', r => r.telefone]], acoes: r => acesso(r)
   },
   auditoria: {
     titulo: 'Registro de ações (500 mais recentes)', url: 'auditoria',
@@ -212,12 +226,14 @@ async function formularioDeCatequisando(c) {
   const campos = [
     ...(c ? [] : [['nome', 'Nome completo']]), ['telefone', 'Telefone', 'tel', c?.telefone], ['idade', 'Idade', 'number', c?.idade],
     ...(c ? [] : [['turmaId', 'Turma', [...(eu.administrador ? [['', 'Aguardando turma']] : []), ...await turmas()]]]),
+    ...(c?.responsaveis ?? []).map((r, n) => ['p' + n, `Parentesco de ${r.nome} (apague para desvincular)`, 'text', r.parentesco]),
     ['rid', 'Acrescentar responsável já cadastrado', [['', 'Não'], ...conhecidos]],
     ['rnome', 'Ou novo responsável: nome'], ['rtel', 'Telefone do novo responsável', 'tel'],
     ['ridade', 'Idade do novo responsável', 'number'], ['parentesco', 'Parentesco']];
   formulario(c ? 'Editar ' + c.nome : 'Novo catequisando', campos, async v => {
     // na edição a lista substitui a atual, então os vínculos existentes vão junto
-    const responsaveis = (c?.responsaveis ?? []).map(r => ({ id: r.id, parentesco: r.parentesco }));
+    const responsaveis = (c?.responsaveis ?? []).map((r, n) => ({ id: r.id, parentesco: v['p' + n].trim() }))
+      .filter(r => r.parentesco);
     if (v.rid) responsaveis.push({ id: v.rid, parentesco: v.parentesco });
     else if (v.rnome) responsaveis.push({ nome: v.rnome, telefone: v.rtel, idade: Number(v.ridade), parentesco: v.parentesco });
     const corpo = { nome: v.nome, telefone: v.telefone, idade: Number(v.idade), turmaId: v.turmaId || null, responsaveis };
@@ -282,6 +298,9 @@ async function inicio() {
     el('header', { className: 'boas-vindas' }, el('img', { src: 'logo.png', alt: '', width: 96 }),
       el('div', {}, el('h1', {}, `Paz e bem, ${eu.nome.split(' ')[0]}!`), el('p', {}, frase),
         el('div', { className: 'faixas' }, el('i'), el('i'), el('i'), el('i')))),
+    eu.administrador && el('p', {}, botao('Cadastrar administrador', () => formulario('Novo administrador',
+      [['nome', 'Nome completo'], ['telefone', 'Telefone', 'tel'], ['idade', 'Idade', 'number']],
+      async v => [await api('administradores', 'POST', { ...v, idade: Number(v.idade) })]), 'ghost')),
     el('div', { className: 'colunas' },
       await secao('noticias', 'Notícias', 'Nenhuma notícia por enquanto.'),
       eu.perfil !== 'ADMINISTRADOR' && await secao('atividades', 'Atividades', 'Nenhuma atividade por enquanto.'))
