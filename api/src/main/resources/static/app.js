@@ -290,10 +290,10 @@ async function tela() {
   const novo = a?.novo?.();
   const menu = el('nav', { className: 'side' }, el('div', { className: 'brand' }, 'Evangelizare'),
     ['inicio', ...permitidas].map(k => botao(ABAS[k]?.titulo.split(' (')[0] ?? 'Início', async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
-    el('div', { className: 'sp' }), el('small', {}, eu.nome),
+    el('div', { className: 'sp' }), botao(eu.nome, async () => { aba = 'perfil'; await tela(); }, aba === 'perfil' ? 'on' : ''),
     botao('Sair', async () => { await api('sessao', 'DELETE'); eu = null; telaDeLogin(); }, ''));
   let conteudo;
-  if (!a) conteudo = await inicio();
+  if (!a) conteudo = aba === 'perfil' ? await perfil() : await inicio();
   else {
     let lista;
     if (!itens.length) lista = vazio('Nada por aqui ainda.');
@@ -318,6 +318,45 @@ function cartao(tipo, i, acoes = []) {
     el('small', {}, noticia ? `${i.turma ?? 'Toda a comunidade'} · ${data(i.dataPublicacao)}`
       : `${i.turma} · ${i.prazo ? 'entregar até ' + data(i.prazo) : 'sem prazo'}`),
     el('h3', {}, i.titulo), el('p', {}, noticia ? i.conteudo : i.descricao), el('div', {}, acoes));
+}
+
+async function perfil() {
+  const p = await api('perfil');
+  const linha = (rotulo, valor) => el('p', {}, el('b', {}, rotulo + ': '), String(valor || 'Não informado'));
+  const pessoa = x => [linha('Telefone', x.telefone), linha('Idade', x.idade + ' anos'),
+    linha('Nascimento', data(x.dataNascimento))];
+  const turma = t => !t ? [linha('Turma', 'Aguardando turma')]
+    : [linha('Turma', t.nome), linha('Catequistas', t.catequistas.join(', '))];
+
+  const arquivo = el('input', { type: 'file', accept: 'image/*', hidden: true });
+  arquivo.onchange = () => tentar(async () => {
+    if (!arquivo.files[0]) return;
+    await api('perfil/foto', 'PUT', { foto: await reduzir(arquivo.files[0]) });
+    await tela();
+  });
+  return [
+    el('div', { className: 'top' }, el('h1', {}, 'Perfil')),
+    el('div', { className: 'cartoes' },
+      el('article', { className: 'card' },
+        p.temFoto ? el('img', { className: 'foto', src: 'api/perfil/foto?' + Date.now(), alt: 'Sua foto' })
+          : el('div', { className: 'foto' }, p.nome[0]),
+        el('h3', {}, p.nome), linha('Tipo de usuário', p.perfil), linha('Usuário', p.login), pessoa(p),
+        p.turmas.flatMap(turma), p.perfil === 'Catequisando' && !p.turmas.length && turma(null),
+        arquivo, botao(p.temFoto ? 'Trocar foto' : 'Colocar foto', () => arquivo.click()),
+        p.temFoto && botao('Remover foto', async () => { await api('perfil/foto', 'DELETE'); await tela(); }, 'lk d')),
+      p.filhos.map(f => el('article', { className: 'card' },
+        el('h3', {}, f.nome), linha('Parentesco', f.parentesco), pessoa(f), turma(f.turma))))
+  ];
+}
+
+// Recorta ao centro, reduz para 256 px e converte em JPEG (sem os dados de local da câmera).
+async function reduzir(file) {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const lado = Math.min(img.width, img.height);
+  const tela = el('canvas', { width: 256, height: 256 });
+  tela.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2,
+    lado, lado, 0, 0, 256, 256);
+  return tela.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
 
 async function inicio() {
