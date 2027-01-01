@@ -269,6 +269,7 @@ class PersistenciaAuditoriaTest {
              Statement s = c.createStatement()) {
             s.execute("DROP TABLE auditoria");
             s.execute("ALTER TABLE turma DROP COLUMN nome"); // a versão 4 ainda não tinha o nome da turma
+            s.execute("ALTER TABLE usuario DROP COLUMN data_nascimento");
             s.execute("PRAGMA user_version = 3");
         }
 
@@ -288,7 +289,7 @@ class PersistenciaAuditoriaTest {
              Statement s = c.createStatement();
              ResultSet r = s.executeQuery("PRAGMA user_version")) {
             r.next();
-            assertEquals(5, r.getInt(1), "passou da 3 para a versão atual (a 5)");
+            assertEquals(6, r.getInt(1), "passou da 3 para a versão atual (a 6)");
         }
 
         try (PersistenciaTest.Programa p = abrir()) { // abrir de novo não migra outra vez

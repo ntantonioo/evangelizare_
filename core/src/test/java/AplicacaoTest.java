@@ -153,7 +153,7 @@ class AplicacaoTest {
         // o arquivo continua usável por outra conexão: nada ficou aberto
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + banco());
              Statement s = c.createStatement()) {
-            assertDoesNotThrow(() -> s.execute("PRAGMA user_version = 5"));
+            assertDoesNotThrow(() -> s.execute("PRAGMA user_version = 6"));
         }
 
         assertTrue(Files.exists(banco()), "os dados continuam lá");

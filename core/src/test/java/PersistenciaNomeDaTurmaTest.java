@@ -121,6 +121,7 @@ class PersistenciaNomeDaTurmaTest {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + arquivo());
              Statement s = c.createStatement()) {
             s.execute("ALTER TABLE turma DROP COLUMN nome");
+            s.execute("ALTER TABLE usuario DROP COLUMN data_nascimento");
             s.execute("PRAGMA user_version = 4");
         }
 
@@ -143,7 +144,7 @@ class PersistenciaNomeDaTurmaTest {
              Statement s = c.createStatement();
              ResultSet r = s.executeQuery("PRAGMA user_version")) {
             r.next();
-            assertEquals(5, r.getInt(1));
+            assertEquals(6, r.getInt(1));
         }
     }
 

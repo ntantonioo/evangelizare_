@@ -24,11 +24,12 @@ public class ControladorDeCatequisandos {
 
     // Com id: responsável já cadastrado. Sem id: responsável novo.
     public record DadosDoResponsavel(
-            String id, String nome, String telefone, int idade, String parentesco) {
+            String id, String nome, String telefone, Integer idade, String parentesco,
+            java.time.LocalDate dataNascimento) {
     }
 
-    public record Dados(String nome, String telefone, int idade, String turmaId,
-                        List<DadosDoResponsavel> responsaveis) {
+    public record Dados(String nome, String telefone, Integer idade, String turmaId,
+                        List<DadosDoResponsavel> responsaveis, java.time.LocalDate dataNascimento) {
     }
 
     public record DadosDaTransferencia(String turmaId) {
@@ -82,7 +83,9 @@ public class ControladorDeCatequisandos {
 
         String codigo = GeradorDeCredenciais.novoCodigo();
         Catequisando novo = new Catequisando(GeradorDeCredenciais.novoId(),
-                dados.nome(), dados.telefone(), dados.idade(), codigo, turma);
+                dados.nome(), dados.telefone(),
+                Nascimento.idade(dados.dataNascimento(), dados.idade()), codigo, turma);
+        Nascimento.com(novo, dados.dataNascimento());
         novo.setLogin(loginLivre(dados.nome(), logins));
 
         for (VinculoResponsavel v : vinculos(dados.responsaveis(), operador, logins, acessos)) {
@@ -105,8 +108,12 @@ public class ControladorDeCatequisandos {
             throw new IllegalArgumentException("Informe a lista de responsáveis.");
         }
         List<Acesso> acessos = new ArrayList<>();
-        sistema.atualizarCatequisando(id, dados.telefone(), dados.idade(),
-                vinculos(dados.responsaveis(), operador, new HashSet<>(), acessos), operador);
+        var novos = vinculos(dados.responsaveis(), operador, new HashSet<>(), acessos);
+        var atual = sistema.pesquisarCatequisandoPorId(id, operador);
+        Nascimento.atualizar(atual, dados.dataNascimento(),
+                () -> sistema.atualizarCatequisando(id, dados.telefone(),
+                        Nascimento.idade(dados.dataNascimento(),
+                                dados.idade() != null ? dados.idade() : atual.getIdade()), novos, operador));
         return acessos;
     }
 
@@ -150,7 +157,9 @@ public class ControladorDeCatequisandos {
             } else {
                 String codigo = GeradorDeCredenciais.novoCodigo();
                 responsavel = new Responsavel(GeradorDeCredenciais.novoId(),
-                        d.nome(), d.telefone(), d.idade(), codigo);
+                        d.nome(), d.telefone(),
+                        Nascimento.idade(d.dataNascimento(), d.idade()), codigo);
+                Nascimento.com(responsavel, d.dataNascimento());
                 responsavel.setLogin(loginLivre(d.nome(), logins));
                 acessos.add(new Acesso(responsavel.getNome(), responsavel.getLogin(), codigo));
             }

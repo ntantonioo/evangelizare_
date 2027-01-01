@@ -81,7 +81,21 @@ public abstract class Usuario {
         this.telefone = telefone.trim();
     }
 
+    private java.time.LocalDate dataNascimento; // opcional: cadastros antigos só têm a idade
+
+    public java.time.LocalDate getDataNascimento() {
+        return dataNascimento;
+    }
+
+    public void setDataNascimento(java.time.LocalDate data) {
+        this.dataNascimento = data;
+    }
+
+    // Com a data de nascimento, a idade acompanha o tempo.
     public int getIdade() {
+        if (dataNascimento != null) {
+            return java.time.Period.between(dataNascimento, java.time.LocalDate.now()).getYears();
+        }
         return idade;
     }
 

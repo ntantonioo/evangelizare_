@@ -6,7 +6,8 @@ import model.Usuario;
 
 public record CatequisandoDto(
         String id, String nome, String telefone, int idade,
-        String turmaId, String turmaNome, List<ResponsavelResumo> responsaveis) {
+        String turmaId, String turmaNome, List<ResponsavelResumo> responsaveis,
+        java.time.LocalDate dataNascimento) {
 
     public record ResponsavelResumo(String id, String nome, String telefone, String parentesco) {
     }
@@ -26,6 +27,6 @@ public record CatequisandoDto(
         return new CatequisandoDto(c.getId(), c.getNome(), c.getTelefone(), c.getIdade(),
                 turma == null ? null : turma.getIdTurma(),
                 turma == null ? null : turma.getNome(),
-                responsaveis);
+                responsaveis, c.getDataNascimento());
     }
 }

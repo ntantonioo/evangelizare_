@@ -682,7 +682,7 @@ class PersistenciaTest {
                  Statement s = c.createStatement();
                  java.sql.ResultSet r = s.executeQuery("PRAGMA user_version")) {
                 r.next();
-                assertEquals(5, r.getInt(1), "o banco passou da versão 1 para a 5");
+                assertEquals(6, r.getInt(1), "o banco passou da versão 1 para a 6");
             }
 
             try (Programa p = abrir()) { // abrir de novo não migra outra vez

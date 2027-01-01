@@ -245,28 +245,28 @@ function formularioDeTurma(t) {
 function formularioDeCatequista(c) {
   formulario(c ? 'Editar catequista' : 'Novo catequista', [
     ...(c ? [] : [['nome', 'Nome completo']]), ['telefone', 'Telefone', 'tel', c?.telefone],
-    ['idade', 'Idade', 'number', c?.idade], ['anoDeIngresso', 'Ano de ingresso', 'text', c?.anoDeIngresso]],
+    ['dataNascimento', 'Data de nascimento', 'date', c?.dataNascimento], ['anoDeIngresso', 'Ano de ingresso', 'text', c?.anoDeIngresso]],
     async v => {
-      const r = await api(c ? 'catequistas/' + c.id : 'catequistas', c ? 'PUT' : 'POST', { ...v, idade: Number(v.idade) });
+      const r = await api(c ? 'catequistas/' + c.id : 'catequistas', c ? 'PUT' : 'POST', { ...v });
       return r ? [{ nome: r.catequista.nome, login: r.login, codigo: r.codigo }] : [];
     });
 }
 async function formularioDeCatequisando(c) {
   const conhecidos = (await api('responsaveis')).map(r => [r.id, r.nome]);
   const campos = [
-    ...(c ? [] : [['nome', 'Nome completo']]), ['telefone', 'Telefone', 'tel', c?.telefone], ['idade', 'Idade', 'number', c?.idade],
+    ...(c ? [] : [['nome', 'Nome completo']]), ['telefone', 'Telefone', 'tel', c?.telefone], ['dataNascimento', 'Data de nascimento', 'date', c?.dataNascimento],
     ...(c ? [] : [['turmaId', 'Turma', [...(eu.administrador ? [['', 'Aguardando turma']] : []), ...await turmas()]]]),
     ...(c?.responsaveis ?? []).map((r, n) => ['p' + n, `Parentesco de ${r.nome} (apague para desvincular)`, 'text', r.parentesco]),
     ['rid', 'Acrescentar responsável já cadastrado', [['', 'Não'], ...conhecidos]],
     ['rnome', 'Ou novo responsável: nome'], ['rtel', 'Telefone do novo responsável', 'tel'],
-    ['ridade', 'Idade do novo responsável', 'number'], ['parentesco', 'Parentesco']];
+    ['rnasc', 'Nascimento do novo responsável', 'date'], ['parentesco', 'Parentesco']];
   formulario(c ? 'Editar ' + c.nome : 'Novo catequisando', campos, async v => {
     // na edição a lista substitui a atual, então os vínculos existentes vão junto
     const responsaveis = (c?.responsaveis ?? []).map((r, n) => ({ id: r.id, parentesco: v['p' + n].trim() }))
       .filter(r => r.parentesco);
     if (v.rid) responsaveis.push({ id: v.rid, parentesco: v.parentesco });
-    else if (v.rnome) responsaveis.push({ nome: v.rnome, telefone: v.rtel, idade: Number(v.ridade), parentesco: v.parentesco });
-    const corpo = { nome: v.nome, telefone: v.telefone, idade: Number(v.idade), turmaId: v.turmaId || null, responsaveis };
+    else if (v.rnome) responsaveis.push({ nome: v.rnome, telefone: v.rtel, dataNascimento: v.rnasc || null, parentesco: v.parentesco });
+    const corpo = { nome: v.nome, telefone: v.telefone, dataNascimento: v.dataNascimento || null, turmaId: v.turmaId || null, responsaveis };
     if (c) return api('catequisandos/' + c.id, 'PUT', corpo);
     return (await api('catequisandos', 'POST', corpo)).acessos;
   });
@@ -336,8 +336,8 @@ async function inicio() {
       el('div', {}, el('h1', {}, `Paz e bem, ${eu.nome.split(' ')[0]}!`), el('p', {}, frase),
         el('div', { className: 'faixas' }, el('i'), el('i'), el('i'), el('i')))),
     eu.administrador && el('p', {}, botao('Cadastrar administrador', () => formulario('Novo administrador',
-      [['nome', 'Nome completo'], ['telefone', 'Telefone', 'tel'], ['idade', 'Idade', 'number']],
-      async v => [await api('administradores', 'POST', { ...v, idade: Number(v.idade) })]), 'ghost')),
+      [['nome', 'Nome completo'], ['telefone', 'Telefone', 'tel'], ['dataNascimento', 'Data de nascimento', 'date']],
+      async v => [await api('administradores', 'POST', { ...v })]), 'ghost')),
     el('div', { className: 'colunas' },
       await secao('noticias', 'Notícias', 'Nenhuma notícia por enquanto.'),
       eu.perfil !== 'ADMINISTRADOR' && await secao('atividades', 'Atividades', 'Nenhuma atividade por enquanto.'))

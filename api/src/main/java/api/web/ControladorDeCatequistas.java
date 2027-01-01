@@ -15,7 +15,8 @@ import service.SistemaEvangelizare;
 @RequestMapping("/api/catequistas")
 public class ControladorDeCatequistas {
 
-    public record Dados(String nome, String telefone, int idade, String anoDeIngresso) {
+    public record Dados(String nome, String telefone, Integer idade, String anoDeIngresso,
+                        java.time.LocalDate dataNascimento) {
     }
 
     public record DadosDaTurma(String turmaId) {
@@ -58,7 +59,9 @@ public class ControladorDeCatequistas {
         }
         String codigo = GeradorDeCredenciais.novoCodigo();
         Catequista novo = new Catequista(GeradorDeCredenciais.novoId(), dados.nome(),
-                dados.telefone(), dados.idade(), codigo, dados.anoDeIngresso());
+                dados.telefone(), Nascimento.idade(dados.dataNascimento(), dados.idade()),
+                codigo, dados.anoDeIngresso());
+        Nascimento.com(novo, dados.dataNascimento());
         novo.setLogin(sistema.sugerirLogin(dados.nome()));
         sistema.cadastrarCatequista(novo, operador);
         return new Cadastro(CatequistaDto.de(novo, operador), novo.getLogin(), codigo);
@@ -69,8 +72,13 @@ public class ControladorDeCatequistas {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void atualizar(@PathVariable String id, @RequestBody Dados dados,
                           HttpServletRequest pedido) throws Exception {
-        sistema.atualizarCatequista(
-                id, dados.telefone(), dados.idade(), dados.anoDeIngresso(), operador(pedido));
+        Usuario operador = operador(pedido);
+        var atual = sistema.pesquisarCatequistaPorId(id, operador);
+        Nascimento.atualizar(atual, dados.dataNascimento(),
+                () -> sistema.atualizarCatequista(id, dados.telefone(),
+                        Nascimento.idade(dados.dataNascimento(),
+                                dados.idade() != null ? dados.idade() : atual.getIdade()),
+                        dados.anoDeIngresso(), operador));
     }
 
     @PutMapping("/{id}/turma")

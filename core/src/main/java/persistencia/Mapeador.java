@@ -138,7 +138,8 @@ final class Mapeador {
                 idTurma,
                 usuario.getLogin(),
                 usuario.getProvisoriaValidaAte() == null ? null : usuario.getProvisoriaValidaAte().toString(),
-                usuario instanceof Catequista c && c.isCoordenador() ? 1 : 0);
+                usuario instanceof Catequista c && c.isCoordenador() ? 1 : 0,
+                usuario.getDataNascimento() == null ? null : usuario.getDataNascimento().toString());
     }
 
     // Arrays.asList aceita valores nulos (List.of não aceita).
@@ -322,6 +323,10 @@ final class Mapeador {
     // Dados de acesso: senha provisória, validade do código e nome de usuário.
     private static void aplicarAcesso(Usuario usuario, List<Object> l) {
         usuario.setSenhaProvisoria(inteiro(l, 6) == 1);
+
+        if (l.get(12) != null) {
+            usuario.setDataNascimento(java.time.LocalDate.parse(texto(l, 12)));
+        }
 
         if (l.get(10) != null) {
             usuario.setProvisoriaValidaAte(LocalDateTime.parse(texto(l, 10)));

@@ -15,7 +15,7 @@ import service.autenticacao.AutenticacaoService;
 @RequestMapping("/api")
 public class ControladorDeAcessos {
 
-    public record Dados(String nome, String telefone, int idade) {
+    public record Dados(String nome, String telefone, Integer idade, java.time.LocalDate dataNascimento) {
     }
 
     private final SistemaEvangelizare sistema;
@@ -58,7 +58,9 @@ public class ControladorDeAcessos {
         }
         String codigo = GeradorDeCredenciais.novoCodigo();
         Administrador novo = new Administrador(GeradorDeCredenciais.novoId(),
-                dados.nome(), dados.telefone(), dados.idade(), codigo);
+                dados.nome(), dados.telefone(),
+                Nascimento.idade(dados.dataNascimento(), dados.idade()), codigo);
+        Nascimento.com(novo, dados.dataNascimento());
         novo.setLogin(sistema.sugerirLogin(dados.nome()));
         sistema.cadastrarAdministrador(novo, operador);
         sistema.redefinirSenha(novo.getId(), codigo, operador); // torna o código provisório

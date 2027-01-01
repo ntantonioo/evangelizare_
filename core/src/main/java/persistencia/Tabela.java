@@ -11,8 +11,8 @@ enum Tabela {
 
     USUARIO("usuario",
             "id,tipo,nome,telefone,idade,senha_hash,senha_provisoria,ano_ingresso,id_turma,login," +
-                    "provisoria_valida_ate, coordenador",
-            "SSSSISISSSSI", 0),
+                    "provisoria_valida_ate, coordenador, data_nascimento",
+            "SSSSISISSSSIS", 0),
 
     TURMA("turma",
             "id,tipo,nome",
