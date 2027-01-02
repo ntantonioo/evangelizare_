@@ -644,7 +644,7 @@ class PersistenciaTest {
         @Test
         @DisplayName("um banco antigo (versão 1) é atualizado sozinho, passando por todas as versões, sem perder dados")
         void migracaoDaVersaoUm() throws SQLException {
-            String hash = seguranca.SenhaHasher.gerarHash("admin1234");
+            String hash = security.SenhaHasher.gerarHash("admin1234");
 
             try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + arquivo());
                  Statement s = c.createStatement()) {

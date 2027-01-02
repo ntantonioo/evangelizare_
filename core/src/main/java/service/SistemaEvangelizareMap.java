@@ -25,7 +25,7 @@ import model.*;
 import service.auditoria.DescreveAlvos;
 import security.GeradorDeCredenciais;
 import security.PoliticaDeSenha;
-import seguranca.SenhaHasher;
+import security.SenhaHasher;
 
 public class SistemaEvangelizareMap implements SistemaEvangelizare, DescreveAlvos {
 

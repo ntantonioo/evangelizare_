@@ -56,6 +56,13 @@ public class PersistenciaAutomatica {
         }
     }
 
+    // Leitura rápida na mesma trava das operações, sem gravar nada.
+    public <T> T comTrava(java.util.function.Supplier<T> leitura) {
+        synchronized (trava) {
+            return leitura.get();
+        }
+    }
+
     public <T> T envolver(Class<T> tipoDoServico, T servico) {
         InvocationHandler tratador = (proxy, metodo, argumentos) -> {
             // equals, hashCode e toString não são operações do serviço.

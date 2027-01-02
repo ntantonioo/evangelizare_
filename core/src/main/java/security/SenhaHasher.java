@@ -1,4 +1,4 @@
-package seguranca;
+package security;
 
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -42,7 +42,31 @@ public final class SenhaHasher {
     }
 
     // Retorna true se a senha digitada corresponde ao hash guardado
+    private record Conferida(String senha, String hash, boolean confere) {
+    }
+
+    private static final ThreadLocal<Conferida> ANTECIPADA = new ThreadLocal<>();
+
+    // Faz a conta pesada antes de a operação começar (ou seja, antes de ela pegar a trava).
+    // O resultado só vale nesta thread, durante a operação, e para a mesma senha e o mesmo hash:
+    // se a senha mudar nesse meio tempo, a conferência é refeita.
+    public static <T> T comConferenciaAntecipada(
+            String senha, String hash, java.util.function.Supplier<T> operacao) {
+        ANTECIPADA.set(new Conferida(senha, hash, verificar(senha, hash)));
+        try {
+            return operacao.get();
+        } finally {
+            ANTECIPADA.remove();
+        }
+    }
+
     public static boolean verificar(String senhaDigitada, String hashGuardado) {
+        Conferida feita = ANTECIPADA.get();
+        if (feita != null && java.util.Objects.equals(feita.senha(), senhaDigitada)
+                && java.util.Objects.equals(feita.hash(), hashGuardado)) {
+            return feita.confere();
+        }
+
         if (senhaDigitada == null || !ehHash(hashGuardado)) {
             return false;
         }

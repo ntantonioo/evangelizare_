@@ -70,8 +70,9 @@ public final class Aplicacao implements AutoCloseable {
 
             // o login registra os próprios eventos (entrar, sair); por isso fica de fora do Proxy do
             // registro de ações, mas dentro da persistência, que grava a linha do registro
-            AutenticacaoService autenticacao = persistencia.envolver(
-                    AutenticacaoService.class, new AutenticacaoServiceMap(sistemaBase, auditoriaBase));
+            AutenticacaoServiceMap loginBase = new AutenticacaoServiceMap(sistemaBase, auditoriaBase);
+            AutenticacaoService autenticacao = conferindoForaDaTrava(persistencia, loginBase,
+                    persistencia.envolver(AutenticacaoService.class, loginBase));
 
             return new Aplicacao(repositorio, sistema, atividades, responsaveis, auditoriaBase, autenticacao);
 
@@ -79,6 +80,39 @@ public final class Aplicacao implements AutoCloseable {
             repositorio.close(); // não deixa o arquivo do banco preso se a carga falhar
             throw e;
         }
+    }
+
+    // Conferir a senha é lento de propósito. Feito dentro da trava, um login por vez segurava
+    // todos os outros pedidos; aqui a conta acontece antes, e os logins rodam em paralelo.
+    private static AutenticacaoService conferindoForaDaTrava(PersistenciaAutomatica persistencia,
+            AutenticacaoServiceMap base, AutenticacaoService servico) {
+        return new AutenticacaoService() {
+            @Override
+            public service.autenticacao.ResultadoDoLogin entrar(String login, String senha) {
+                String hash = senha == null
+                        ? null : persistencia.comTrava(() -> base.hashParaConferir(login));
+                if (hash == null) {
+                    return servico.entrar(login, senha);
+                }
+                return security.SenhaHasher.comConferenciaAntecipada(
+                        senha, hash, () -> servico.entrar(login, senha));
+            }
+
+            @Override
+            public void sair(model.Usuario usuario) {
+                servico.sair(usuario);
+            }
+
+            @Override
+            public void desbloquearAcesso(String login, model.Usuario operador) {
+                servico.desbloquearAcesso(login, operador);
+            }
+
+            @Override
+            public model.Usuario pesquisarUsuarioDaSessao(String idUsuario) {
+                return servico.pesquisarUsuarioDaSessao(idUsuario);
+            }
+        };
     }
 
     // O banco fica em dados/evangelizare.db, ou no caminho da variável EVANGELIZARE_BANCO.

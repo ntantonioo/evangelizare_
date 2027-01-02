@@ -7,7 +7,7 @@ import exception.AcessoNegadoException;
 import model.AcaoAuditada;
 import model.ResultadoAuditoria;
 import model.Usuario;
-import seguranca.SenhaHasher;
+import security.SenhaHasher;
 import service.SistemaEvangelizareMap;
 import service.auditoria.AuditoriaServiceMap;
 
@@ -51,6 +51,17 @@ public class AutenticacaoServiceMap implements AutenticacaoService {
         this.tentativas = new ControleDeTentativas(maximoDeErros, duracaoDoBloqueio, relogio);
         this.limiteDeFalhas = new LimiteDeRegistros(maximoDeRegistrosDeFalhaPorHora, Duration.ofHours(1), relogio);
         this.hashFalso = SenhaHasher.gerarHash("senha-que-nenhum-usuario-tem");
+    }
+
+    // Hash contra o qual o login será conferido; null se o acesso está bloqueado (não há conta
+    // a fazer). Login inexistente recebe o hash falso, para levar o mesmo tempo.
+    public String hashParaConferir(String login) {
+        String chave = ControleDeTentativas.normalizar(login);
+        if (tentativas.minutosRestantes(chave) > 0) {
+            return null;
+        }
+        Usuario usuario = chave.isEmpty() ? null : sistema.pesquisarUsuarioPorLogin(login);
+        return usuario == null ? hashFalso : usuario.getSenha();
     }
 
     @Override
