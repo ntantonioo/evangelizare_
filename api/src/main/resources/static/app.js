@@ -279,6 +279,28 @@ function celula(rotulo, ...conteudo) {
   return td;
 }
 
+// Barra superior: o dia a dia fica à vista; cadastros e conta ficam em menus.
+function montarMenu(permitidas) {
+  const nome = k => ABAS[k]?.titulo.split(' (')[0] ?? { frequencia: 'Frequência', perfil: 'Meu perfil' }[k] ?? 'Início';
+  const item = k => botao(nome(k), async () => { aba = k; await tela(); }, k === aba ? 'on' : '');
+  const grupo = (rotulo, ativo, itens, classe = '') => el('details', { className: 'grupo ' + classe },
+    el('summary', { className: ativo ? 'on' : '' }, rotulo), el('div', {}, itens));
+  const principais = ['noticias', 'atividades'];
+  const cadastros = permitidas.filter(k => !principais.includes(k) && k !== 'frequencia');
+  const sair = botao('Sair', async () => { await api('sessao', 'DELETE'); eu = null; telaDeLogin(); }, '');
+  return el('nav', { className: 'side' }, el('div', { className: 'brand' }, 'Evangelizare'),
+    ['inicio', ...principais.filter(k => permitidas.includes(k)), 'frequencia'].map(item),
+    cadastros.length > 1 ? grupo('Cadastros', cadastros.includes(aba), cadastros.map(item)) : cadastros.map(item),
+    el('div', { className: 'sp' }),
+    grupo(eu.nome.split(' ')[0], aba === 'perfil', [item('perfil'), sair], 'conta'));
+}
+
+// fecha o menu aberto ao clicar fora dele ou apertar Esc
+const fecharMenus = alvo => document.querySelectorAll('.grupo[open]')
+  .forEach(g => { if (!g.contains(alvo)) g.open = false; });
+document.addEventListener('click', e => fecharMenus(e.target));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenus(null); });
+
 async function tela() {
   if (eu.trocaDeSenhaObrigatoria) return telaDeSenha();
   const permitidas = eu.administrador ? Object.keys(ABAS)
@@ -288,10 +310,7 @@ async function tela() {
   const a = ABAS[aba];
   const itens = a ? await api(a.url) : [];
   const novo = a?.novo?.();
-  const menu = el('nav', { className: 'side' }, el('div', { className: 'brand' }, 'Evangelizare'),
-    ['inicio', ...permitidas, 'frequencia'].map(k => botao(ABAS[k]?.titulo.split(' (')[0] ?? (k === 'frequencia' ? 'Frequência' : 'Início'), async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
-    el('div', { className: 'sp' }), botao(eu.nome, async () => { aba = 'perfil'; await tela(); }, aba === 'perfil' ? 'on' : ''),
-    botao('Sair', async () => { await api('sessao', 'DELETE'); eu = null; telaDeLogin(); }, ''));
+  const menu = montarMenu(permitidas);
   let conteudo;
   if (!a) conteudo = aba === 'perfil' ? await perfil() : aba === 'frequencia' ? await frequencia() : await inicio();
   else {
