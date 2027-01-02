@@ -113,3 +113,5 @@ td[data-rotulo=""]:empty{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* meu perfil */
 .foto{width:128px;height:128px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--pud);color:#fff;font-size:48px;margin-bottom:12px}
+
+.filtros{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:16px}

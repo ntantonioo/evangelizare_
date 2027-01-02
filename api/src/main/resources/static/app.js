@@ -289,11 +289,11 @@ async function tela() {
   const itens = a ? await api(a.url) : [];
   const novo = a?.novo?.();
   const menu = el('nav', { className: 'side' }, el('div', { className: 'brand' }, 'Evangelizare'),
-    ['inicio', ...permitidas].map(k => botao(ABAS[k]?.titulo.split(' (')[0] ?? 'Início', async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
+    ['inicio', ...permitidas, 'frequencia'].map(k => botao(ABAS[k]?.titulo.split(' (')[0] ?? (k === 'frequencia' ? 'Frequência' : 'Início'), async () => { aba = k; await tela(); }, k === aba ? 'on' : '')),
     el('div', { className: 'sp' }), botao(eu.nome, async () => { aba = 'perfil'; await tela(); }, aba === 'perfil' ? 'on' : ''),
     botao('Sair', async () => { await api('sessao', 'DELETE'); eu = null; telaDeLogin(); }, ''));
   let conteudo;
-  if (!a) conteudo = aba === 'perfil' ? await perfil() : await inicio();
+  if (!a) conteudo = aba === 'perfil' ? await perfil() : aba === 'frequencia' ? await frequencia() : await inicio();
   else {
     let lista;
     if (!itens.length) lista = vazio('Nada por aqui ainda.');
@@ -357,6 +357,57 @@ async function reduzir(file) {
   tela.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2,
     lado, lado, 0, 0, 256, 256);
   return tela.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+const SITUACOES = [['PRESENTE', 'Presente'], ['FALTA', 'Falta'], ['JUSTIFICADA', 'Falta justificada']];
+let chamada = { turma: '', data: '' };
+
+async function frequencia() {
+  const titulo = el('div', { className: 'top' }, el('h1', {}, 'Frequência'));
+  if (eu.perfil === 'RESPONSAVEL' || eu.perfil === 'CATEQUISANDO') {
+    const alunos = await api('frequencia/minha');
+    return [titulo, el('div', { className: 'cartoes' }, alunos.map(a => el('article', { className: 'card' },
+      el('h3', {}, a.nome), el('p', {}, `Faltas: ${a.faltas} · Justificadas: ${a.justificadas}`),
+      a.registros.length ? a.registros.map(r => el('p', {}, `${data(r.data)}: ${Object.fromEntries(SITUACOES)[r.situacao]}`
+        + (r.motivo ? ` (${r.motivo})` : ''))) : el('p', {}, 'Nenhum encontro registrado.'))))];
+  }
+  // catequista vê as próprias turmas; a administração vê todas
+  const turmasVisiveis = (await api('turmas')).filter(t => eu.administrador || t.catequistas.some(c => c.id === eu.id));
+  if (!turmasVisiveis.length) return [titulo, vazio('Você ainda não tem turma.')];
+  const d = new Date();
+  const hoje = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if (!turmasVisiveis.some(t => t.id === chamada.turma)) chamada.turma = turmasVisiveis[0].id;
+  chamada.data ||= hoje;
+
+  const turma = el('select', {}, turmasVisiveis.map(t => el('option', { value: t.id }, t.nome)));
+  turma.value = chamada.turma;
+  const dia = el('input', { type: 'date', value: chamada.data, max: hoje });
+  turma.onchange = dia.onchange = () => tentar(async () => {
+    chamada = { turma: turma.value, data: dia.value };
+    await tela();
+  });
+  const { podeMarcar, alunos } = await api(`frequencia/turmas/${chamada.turma}?data=${chamada.data}`);
+  const linhas = alunos.map(a => {
+    const situacao = el('select', { disabled: !podeMarcar },
+      [['', 'Não marcado'], ...SITUACOES].map(([v, t]) => el('option', { value: v }, t)));
+    situacao.value = a.situacao ?? '';
+    const motivo = el('input', { value: a.motivo ?? '', maxLength: 200, disabled: !podeMarcar, placeholder: 'Motivo, se justificada' });
+    return { a, situacao, motivo };
+  });
+  const salvar = botao('Salvar chamada', async () => {
+    const marcas = linhas.filter(l => l.situacao.value)
+      .map(l => ({ id: l.a.id, situacao: l.situacao.value, motivo: l.motivo.value }));
+    await api('frequencia/turmas/' + chamada.turma, 'PUT', { data: chamada.data, marcas });
+    await tela();
+    aviso('Chamada salva.');
+  });
+  return [titulo,
+    el('div', { className: 'filtros' }, el('label', {}, 'Turma', turma), el('label', {}, 'Data', dia)),
+    !linhas.length ? vazio('Nenhum aluno nesta turma.') : el('div', { className: 'wrap' }, el('table', {},
+      el('tr', {}, ['Aluno', 'Situação', 'Motivo', 'Faltas', 'Justificadas'].map(t => el('th', {}, t))),
+      linhas.map(l => el('tr', {}, celula('Aluno', l.a.nome), celula('Situação', l.situacao), celula('Motivo', l.motivo),
+        celula('Faltas', String(l.a.faltas)), celula('Justificadas', String(l.a.justificadas)))))),
+    podeMarcar && linhas.length > 0 && salvar];
 }
 
 async function inicio() {
